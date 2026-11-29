@@ -499,7 +499,8 @@ advisories.
 
 **Deployment caveat:** FTPS verification is enabled, but the certificate served
 on `alotrojah.ma:21` is valid only for `serveur137.heberjahiz.com` (no
-`alotrojah.ma` SAN). Set `FTP_HOST` to a covered name before the next deploy or
-the upload will correctly fail closed. The new `.htaccess` headers cannot be
-verified until deployed; the workflow now asserts CSP/HSTS/nosniff/XFO after
-upload.
+`alotrojah.ma` SAN). The workflows therefore connect with `FTP_TLS_HOST`
+(default `serveur137.heberjahiz.com`; override it with a repository variable if
+the hosting server changes) while keeping verification on. The new `.htaccess`
+headers cannot be verified until deployed; the workflow now asserts
+CSP/HSTS/nosniff/XFO after upload.
