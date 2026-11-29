@@ -62,7 +62,7 @@
         <label class="field">
           <span>{{ 'auth.role' | translate }} <span class="danger">*</span></span>
           <app-dropdown
-            [options]="roleOptions"
+            [options]="roleOptions()"
             [value]="form.controls.role.value ?? ''"
             (valueChange)="form.controls.role.setValue($any($event))"
             ariaLabelKey="auth.role"

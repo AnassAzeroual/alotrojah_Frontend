@@ -80,13 +80,19 @@ export class UserDetailPage {
   isDirty = (): boolean => this.form.dirty;
   protected readonly num = dropdownNumber;
 
-  readonly roleOptions: DropdownOption[] = [
-    { value: 'admin', labelKey: 'role.admin' },
-    { value: 'supervisor', labelKey: 'role.supervisor' },
-    { value: 'teacher', labelKey: 'role.teacher' },
-    { value: 'student', labelKey: 'role.student' },
-    { value: 'board', labelKey: 'role.board' },
-  ];
+  readonly roleOptions = computed<DropdownOption[]>(() => {
+    const all: DropdownOption[] = [
+      { value: 'admin', labelKey: 'role.admin' },
+      { value: 'supervisor', labelKey: 'role.supervisor' },
+      { value: 'teacher', labelKey: 'role.teacher' },
+      { value: 'student', labelKey: 'role.student' },
+      { value: 'board', labelKey: 'role.board' },
+    ];
+    // Only admins may grant platform-wide roles; supervisors manage their center.
+    return this.isAdmin()
+      ? all
+      : all.filter((option) => option.value !== 'admin' && option.value !== 'board');
+  });
 
   readonly teacherTypeOptions: DropdownOption[] = [
     { value: 'hifz', labelKey: 'teacher_type.hifz' },
