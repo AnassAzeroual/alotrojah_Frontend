@@ -499,8 +499,10 @@ advisories.
 
 **Deployment caveat:** FTPS verification is enabled, but the certificate served
 on `alotrojah.ma:21` is valid only for `serveur137.heberjahiz.com` (no
-`alotrojah.ma` SAN). The workflows therefore connect with `FTP_TLS_HOST`
-(default `serveur137.heberjahiz.com`; override it with a repository variable if
-the hosting server changes) while keeping verification on. The new `.htaccess`
-headers cannot be verified until deployed; the workflow now asserts
+`alotrojah.ma` SAN). The workflows connect to `FTP_HOST` so the FTP account root
+stays correct, run an OpenSSL preflight that verifies the certificate chain and
+hostname against `FTP_TLS_HOST` (default `serveur137.heberjahiz.com`; repository
+variable override), and use lftp `ssl:check-hostname no` with
+`ssl:verify-certificate yes` for the connection itself. The new `.htaccess`
+headers cannot be verified until deployed; the workflow asserts
 CSP/HSTS/nosniff/XFO after upload.
