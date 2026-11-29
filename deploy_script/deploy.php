@@ -18,12 +18,20 @@ define('DEPLOY_TOKEN', '__DEPLOY_TOKEN__');
 
 header('Content-Type: application/json');
 
-$token = (string) ($_SERVER['HTTP_X_DEPLOY_TOKEN'] ?? $_GET['token'] ?? '');
+// Header only: a token in the query string ends up in access logs, caches,
+// Referer headers and browser history. The CI workflow already sends this.
+$token = (string) ($_SERVER['HTTP_X_DEPLOY_TOKEN'] ?? '');
 if (! hash_equals(DEPLOY_TOKEN, $token)) {
     http_response_code(403);
     echo json_encode(['ok' => false, 'error' => 'forbidden']);
     exit;
 }
+
+// Authenticated from here on: never leave the stamped extractor behind, even
+// if extraction fails early. The next workflow run re-uploads it.
+register_shutdown_function(static function (): void {
+    @unlink(__FILE__);
+});
 if (! class_exists('ZipArchive')) {
     http_response_code(500);
     echo json_encode(['ok' => false, 'error' => 'ziparchive-missing']);

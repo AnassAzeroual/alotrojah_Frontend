@@ -42,7 +42,10 @@ type SortKey = 'name' | 'teacher' | 'students' | 'fill' | 'score' | 'attendance'
 
 function csvCell(v: string | number): string {
   const s = String(v);
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  // Neutralize spreadsheet formulas (CSV injection). A leading apostrophe is
+  // treated as text by Excel/Sheets/LibreOffice; numeric cells stay numeric.
+  const safe = typeof v === 'string' && /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+  return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
 function numOr(v: number | null | undefined, fallback: number): number {

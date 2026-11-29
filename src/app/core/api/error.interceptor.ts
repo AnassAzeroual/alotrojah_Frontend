@@ -1,7 +1,6 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
-import { inject } from '@angular/core';
+import { inject, Injector } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
-import { AppDialogService } from '../../shared/ui/app-dialog/app-dialog.service';
 import { apiErrorCode, apiErrorKey } from './api-errors';
 
 /**
@@ -21,7 +20,7 @@ import { apiErrorCode, apiErrorKey } from './api-errors';
 let dialogOpen = false;
 
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
-  const dialogs = inject(AppDialogService);
+  const injector = inject(Injector);
   return next(req).pipe(
     catchError((err: unknown) => {
       const isLogin401 =
@@ -36,10 +35,22 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         (err.status !== 401 || isLogin401)
       ) {
         dialogOpen = true;
-        dialogs.alert('common.error_title', apiErrorKey(err)).subscribe({
-          next: () => (dialogOpen = false),
-          complete: () => (dialogOpen = false),
-        });
+        // Lazy-load the CDK dialog stack: only an actual API error pays for it,
+        // and the initial bundle stays free of overlay/dialog code.
+        void import('../../shared/ui/app-dialog/app-dialog.service')
+          .then(({ AppDialogService }) => {
+            injector
+              .get(AppDialogService)
+              .alert('common.error_title', apiErrorKey(err))
+              .subscribe({
+                next: () => (dialogOpen = false),
+                complete: () => (dialogOpen = false),
+                error: () => (dialogOpen = false),
+              });
+          })
+          .catch(() => {
+            dialogOpen = false;
+          });
       }
       return throwError(() => err);
     }),

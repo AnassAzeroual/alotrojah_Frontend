@@ -281,6 +281,7 @@ export class SettingsPage {
         this.showToast('settings.toast_uploaded');
       },
       complete: () => this.busy.set(null),
+      error: () => this.busy.set(null),
     });
   }
 
@@ -300,6 +301,7 @@ export class SettingsPage {
         this.showToast('settings.toast_removed');
       },
       complete: () => this.busy.set(null),
+      error: () => this.busy.set(null),
     });
   }
 
@@ -521,6 +523,7 @@ export class SettingsPage {
         this.showToast('settings.toast_saved');
       },
       complete: () => this.saving.set(false),
+      error: () => this.saving.set(false),
     });
   }
 

@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { provideNgCryptoStore } from 'ng-cryptostore';
 import { AuthService } from './auth.service';
 import { AuthLoginResponse } from '../api/models';
@@ -23,6 +23,7 @@ const USER: AuthLoginResponse['data']['user'] = {
 describe('AuthService', () => {
   let auth: AuthService;
   let http: HttpTestingController;
+  let router: Router;
 
   beforeEach(() => {
     localStorage.clear();
@@ -38,6 +39,8 @@ describe('AuthService', () => {
     });
     auth = TestBed.inject(AuthService);
     http = TestBed.inject(HttpTestingController);
+    router = TestBed.inject(Router);
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
   });
 
   afterEach(() => http.verify());
@@ -59,18 +62,33 @@ describe('AuthService', () => {
     expect(TestBed.inject(SecureStorageService).read('alotrojah_token')).toBe('T');
   });
 
-  it('logout clears everything', () => {
+  it('logout clears everything after leaving the page', async () => {
     auth.token.set('T');
     auth.currentUser.set(USER);
     auth.logout();
-    const req = http.expectOne((r) => r.url.endsWith('/auth/logout'));
-    req.flush({ success: true, message: null, data: null });
+    await vi.waitFor(() => {
+      const req = http.expectOne((r) => r.url.endsWith('/auth/logout'));
+      req.flush({ success: true, message: null, data: null });
+    });
     expect(auth.token()).toBeNull();
     expect(auth.isLoggedIn()).toBe(false);
     expect(sessionStorage.getItem('alotrojah_token')).toBeNull();
   });
 
+  it('logout keeps the session when leaving is cancelled', async () => {
+    auth.token.set('T');
+    auth.currentUser.set(USER);
+    vi.mocked(router.navigate).mockResolvedValueOnce(false);
+    auth.logout();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(auth.token()).toBe('T');
+    expect(auth.isLoggedIn()).toBe(true);
+    http.expectNone((r) => r.url.endsWith('/auth/logout'));
+  });
+
   it('refresh is single-flight', () => {
+    auth.token.set('T');
     const results: string[] = [];
     auth.refreshOnce().subscribe((t) => results.push(t));
     auth.refreshOnce().subscribe((t) => results.push(t));

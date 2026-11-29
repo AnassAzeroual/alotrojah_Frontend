@@ -45,13 +45,21 @@ function normalizePagination<T>(value: T): T {
   } as unknown as T;
 }
 
+/** Upper bound on cached GET requests; oldest entry is evicted first. */
+const MAX_CACHE_ENTRIES = 100;
+
 function cacheKey(path: string, params?: QueryParams): string {
   if (!params) return path;
-  const qs = Object.entries(params)
-    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-    .map(([k, v]) => `${k}=${String(v)}`)
-    .join('&');
-  return `${path}?${qs}`;
+  // URLSearchParams encodes '&', '=' and spaces, so a value can never forge a
+  // second parameter and collide with a different request's cache entry.
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params).sort(([a], [b]) =>
+    a < b ? -1 : a > b ? 1 : 0,
+  )) {
+    search.set(key, String(value));
+  }
+  const qs = search.toString();
+  return qs ? `${path}?${qs}` : path;
 }
 
 /**
@@ -76,12 +84,19 @@ export class ApiClient {
   }
 
   get<T>(path: string, params?: QueryParams): Observable<T> {
-    if (this.cacheBypassed) return this.rawGet(path, params);
+    // Identity is session state, not list data: never serve it from the GET
+    // cache (token refresh changes the authenticated user without a mutation).
+    if (this.cacheBypassed || path.startsWith('/auth/')) return this.rawGet(path, params);
     const key = cacheKey(path, params);
     const now = Date.now();
     const hit = this.entries.get(key);
     if (hit) {
-      if (hit.expires > now) return hit.data$ as Observable<T>;
+      if (hit.expires > now) {
+        // Refresh recency for the bounded LRU.
+        this.entries.delete(key);
+        this.entries.set(key, hit);
+        return hit.data$ as Observable<T>;
+      }
       this.entries.delete(key);
     }
     const data$ = this.rawGet<T>(path, params).pipe(
@@ -89,6 +104,11 @@ export class ApiClient {
       shareReplay(1),
     );
     this.entries.set(key, { expires: now + this.cacheTtlMs, data$ });
+    while (this.entries.size > MAX_CACHE_ENTRIES) {
+      const oldest = this.entries.keys().next().value;
+      if (oldest === undefined) break;
+      this.entries.delete(oldest);
+    }
     return data$;
   }
 

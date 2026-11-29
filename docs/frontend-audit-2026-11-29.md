@@ -464,3 +464,42 @@ POST and clears the GET cache).
 - The frontend production build is currently the 2026-11-08 bundle; the local
   user-role UI change and these recommendations are not deployed. The backend
   fixes are already deployed (HEAD `8631cbe`).
+
+## Implementation status (2026-11-29, uncommitted)
+
+**Applied:** auth refresh/session races (A1/A2) including a `SessionChangedError`
+that cannot log out a newer session, the boot-probe 401/403-only clear plus a
+10 s timeout (A9), navigation-first logout so dirty guards can cancel it (A7),
+validated internal `returnUrl` through login and the teacher-only redeem route
+(A4), redeem error rendering (part of A3), settings busy/saving error resets
+(A6), appearance load-sequence guards (A8), CSV formula neutralization (M3),
+encoded/LRU/`/auth/*`-bypassing GET cache (L1), lazy CDK error dialog (14),
+CSP/HSTS/nosniff/frame/referrer/permissions/COOP/CORP headers with the two
+verified SHA-256 inline-script hashes, corrected immutable cache regex, and
+`robots.txt` (M1/M2/L9), header-only self-deleting frontend extractor (L6),
+`Build-Zip.php` source/local-API rejection (L8), and `contents: read` +
+FTPS certificate verification + production header assertions in both
+workflows (L7/H1).
+
+**Verification:** `npm run format:check`, `npm run typecheck`, `npm run build`
+(initial total 464.37 kB raw / 123.65 kB transfer, down from 537.5/140.4;
+only the pre-existing style-budget and NG8102 warnings), and `npm test`
+(47 files / **295 tests**) pass. The two CSP hashes were recomputed from the
+fresh build and match the values in `.htaccess`. `npm run e2e` was attempted:
+it fails before any spec because `playwright.config.ts` still launches
+`php artisan serve` on `:8000` (`Could not open input file: artisan`), while
+the current native backend and frontend environment use `:8001`; this is a
+pre-existing harness defect, not a regression from these changes.
+
+**Not applied:** the remaining unguarded `resource().value()` renders (A3 pages
+other than redeem), UI target-authorization affordances (A5), in-page dirty
+switches (A10), font subsetting/self-hosting, loading only the active locale,
+moving calendar/flatpickr CSS, delegation-token fragment work, and dev-dependency
+advisories.
+
+**Deployment caveat:** FTPS verification is enabled, but the certificate served
+on `alotrojah.ma:21` is valid only for `serveur137.heberjahiz.com` (no
+`alotrojah.ma` SAN). Set `FTP_HOST` to a covered name before the next deploy or
+the upload will correctly fail closed. The new `.htaccess` headers cannot be
+verified until deployed; the workflow now asserts CSP/HSTS/nosniff/XFO after
+upload.

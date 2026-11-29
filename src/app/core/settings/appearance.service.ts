@@ -410,6 +410,7 @@ export class AppearanceService {
 
   upload(kind: AppearanceKind, file: File): Observable<AppearanceConfig> {
     const requestCenter = this.centerId();
+    const requestSeq = ++this.loadSeq;
     const body = new FormData();
     body.append('image', file);
     if (this.auth.currentUser()?.role === 'admin' && requestCenter !== null) {
@@ -420,15 +421,16 @@ export class AppearanceService {
       this.api
         .postForm<AppearanceConfig>(`/appearance/${kind}`, body)
         // Keep unsaved control edits when an upload response lands.
-        .pipe(tap((cfg) => this.applyIfCurrent(cfg, requestCenter)))
+        .pipe(tap((cfg) => this.applyIfCurrent(cfg, requestCenter, requestSeq)))
     );
   }
 
   remove(kind: AppearanceKind): Observable<AppearanceConfig> {
     const requestCenter = this.centerId();
+    const requestSeq = ++this.loadSeq;
     return this.api
       .delete<AppearanceConfig>(`/appearance/${kind}`, this.centerParams())
-      .pipe(tap((cfg) => this.applyIfCurrent(cfg, requestCenter)));
+      .pipe(tap((cfg) => this.applyIfCurrent(cfg, requestCenter, requestSeq)));
   }
 
   setOptions(patch: Partial<AppearanceOptions>): void {
@@ -476,6 +478,7 @@ export class AppearanceService {
 
   save(): Observable<AppearanceConfig> {
     const requestCenter = this.centerId();
+    const requestSeq = ++this.loadSeq;
     const body = { ...this.options() };
     return (
       this.api
@@ -486,7 +489,7 @@ export class AppearanceService {
             : body,
         )
         // Edits made while the PATCH is in flight survive the response.
-        .pipe(tap((cfg) => this.applyIfCurrent(cfg, requestCenter)))
+        .pipe(tap((cfg) => this.applyIfCurrent(cfg, requestCenter, requestSeq)))
     );
   }
 
@@ -517,9 +520,19 @@ export class AppearanceService {
     return centerId === null ? undefined : { center_id: centerId };
   }
 
-  /** Ignores a response that belongs to a center the admin already left. */
-  private applyIfCurrent(cfg: AppearanceConfig, requestCenter: number | null): void {
-    if (cfg.center_id === requestCenter) this.apply(cfg, true);
+  /**
+   * Ignores a response that belongs to a center the admin already left, or
+   * that lost the race to a newer load/mutation. Without the sequence check a
+   * slow GET could overwrite a just-saved appearance (or vice versa).
+   */
+  private applyIfCurrent(
+    cfg: AppearanceConfig,
+    requestCenter: number | null,
+    requestSeq: number,
+  ): void {
+    if (requestSeq === this.loadSeq && cfg.center_id === requestCenter) {
+      this.apply(cfg, true);
+    }
   }
 
   private reset(centerId: number | null): void {

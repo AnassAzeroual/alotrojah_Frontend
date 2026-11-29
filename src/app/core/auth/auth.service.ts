@@ -1,6 +1,7 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, finalize, map, shareReplay, tap } from 'rxjs';
+import { Observable, finalize, map, shareReplay, tap, timeout } from 'rxjs';
 import { ApiClient } from '../api/api-client';
 import {
   AuthLoginResponse,
@@ -12,6 +13,19 @@ import {
 import { SecureStorageService } from '../storage/secure-storage.service';
 
 const TOKEN_KEY = 'alotrojah_token';
+
+/**
+ * Raised when a login/logout changes the session while a refresh is in flight.
+ * The refresh must not commit its response over the newer session, and the
+ * auth interceptor must not treat this as an expired session and log the user
+ * out again.
+ */
+export class SessionChangedError extends Error {
+  constructor() {
+    super('Session changed while refreshing.');
+    this.name = 'SessionChangedError';
+  }
+}
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -49,16 +63,25 @@ export class AuthService {
       this.settleProbe();
       return;
     }
-    this.api.get<AuthMeResponse['data']>('/auth/me').subscribe({
-      next: (u) => {
-        if (this.token() === t) this.currentUser.set(u);
-        this.settleProbe();
-      },
-      error: () => {
-        if (this.token() === t) this.clearLocal();
-        this.settleProbe();
-      },
-    });
+    this.api
+      .get<AuthMeResponse['data']>('/auth/me')
+      .pipe(timeout({ each: 10_000 }))
+      .subscribe({
+        next: (u) => {
+          if (this.token() === t) this.currentUser.set(u);
+          this.settleProbe();
+        },
+        error: (err: unknown) => {
+          // Only an auth rejection proves the token is dead. A transient
+          // network/5xx failure must not sign the user out; the guards will
+          // send them to /login for this visit, and a reload re-probes.
+          const status = err instanceof HttpErrorResponse ? err.status : 0;
+          if ((status === 401 || status === 403) && this.token() === t) {
+            this.clearLocal();
+          }
+          this.settleProbe();
+        },
+      });
   }
 
   private settleProbe(): void {
@@ -72,6 +95,9 @@ export class AuthService {
         this.storage.write(TOKEN_KEY, d.access_token);
         this.token.set(d.access_token);
         this.currentUser.set(d.user);
+        // Any refresh started for the previous session must not be reused or
+        // allowed to commit over this one.
+        this.inflightRefresh = null;
       }),
     );
   }
@@ -86,27 +112,43 @@ export class AuthService {
 
   /** Single-flight refresh: concurrent 401s share one call. */
   refreshOnce(): Observable<string> {
-    if (!this.inflightRefresh) {
-      this.inflightRefresh = this.api.post<AuthRefreshResponse['data']>('/auth/refresh', {}).pipe(
-        map((d) => {
-          this.storage.write(TOKEN_KEY, d.access_token);
-          this.token.set(d.access_token);
-          this.currentUser.set(d.user);
-          return d.access_token;
-        }),
-        finalize(() => {
-          this.inflightRefresh = null;
-        }),
-        shareReplay({ bufferSize: 1, refCount: false }),
-      );
-    }
-    return this.inflightRefresh;
+    if (this.inflightRefresh) return this.inflightRefresh;
+
+    const startedWith = this.token();
+    const refresh$ = this.api.post<AuthRefreshResponse['data']>('/auth/refresh', {}).pipe(
+      map((d) => {
+        // A login/logout that won the race owns the session now. Committing
+        // this response would overwrite it with the previous account's token.
+        if (startedWith === null || this.token() !== startedWith) {
+          throw new SessionChangedError();
+        }
+        this.storage.write(TOKEN_KEY, d.access_token);
+        this.token.set(d.access_token);
+        this.currentUser.set(d.user);
+        return d.access_token;
+      }),
+      finalize(() => {
+        // Compare identity: a newer refresh may have replaced this one after
+        // a logout/login while the request was in flight.
+        if (this.inflightRefresh === refresh$) this.inflightRefresh = null;
+      }),
+      shareReplay({ bufferSize: 1, refCount: false }),
+    );
+    this.inflightRefresh = refresh$;
+    return refresh$;
   }
 
   logout(): void {
-    this.api.post<unknown>('/auth/logout', {}).subscribe({ error: () => undefined });
-    this.clearLocal();
-    void this.router.navigate(['/login']);
+    // Navigate first: a route canDeactivate guard may offer "stay on page"
+    // for unsaved work. Only tear down the session if the user actually left.
+    void this.router
+      .navigate(['/login'])
+      .then((navigated) => {
+        if (!navigated) return;
+        this.api.post<unknown>('/auth/logout', {}).subscribe({ error: () => undefined });
+        this.clearLocal();
+      })
+      .catch(() => undefined);
   }
 
   clearLocal(): void {
@@ -114,5 +156,7 @@ export class AuthService {
     this.storage.remove(TOKEN_KEY);
     this.token.set(null);
     this.currentUser.set(null);
+    // Do not reuse an in-flight refresh belonging to the cleared session.
+    this.inflightRefresh = null;
   }
 }

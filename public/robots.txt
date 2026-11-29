@@ -1,0 +1,3 @@
+# Private application: keep authenticated screens out of search indexes.
+User-agent: *
+Disallow: /

@@ -23,6 +23,22 @@ if (! class_exists('ZipArchive')) {
     exit(1);
 }
 
+// Refuse to package a local/staging build. The CI workflow repeats this guard,
+// but the local build path must fail closed too.
+$scan = new RecursiveIteratorIterator(
+    new RecursiveDirectoryIterator($source, FilesystemIterator::SKIP_DOTS),
+);
+foreach ($scan as $file) {
+    if (! $file->isFile() || ! preg_match('/\.(?:js|html)$/i', $file->getFilename())) {
+        continue;
+    }
+    $content = (string) @file_get_contents($file->getPathname());
+    if (preg_match('/127\.0\.0\.1:8001|localhost:8000/', $content)) {
+        fwrite(STDERR, "Local API URL leaked into the production build: {$file->getPathname()}\n");
+        exit(1);
+    }
+}
+
 @unlink($outZip);
 $zip = new ZipArchive;
 if ($zip->open($outZip, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
@@ -41,6 +57,10 @@ foreach ($files as $file) {
     }
     $relative = str_replace('\\', '/', substr($file->getPathname(), strlen($source) + 1));
     if (in_array(basename($relative), $exclude, true)) {
+        continue;
+    }
+    // Never publish source maps or TypeScript sources (they reveal source).
+    if (preg_match('/\.(?:map|ts)$/i', $relative)) {
         continue;
     }
     $zip->addFile($file->getPathname(), $relative);
