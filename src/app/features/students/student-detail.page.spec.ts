@@ -296,7 +296,7 @@ describe('StudentDetailPage season lane', () => {
       .flush({
         success: true,
         message: null,
-        data: { data: [], meta: { current_page: 1, total: 0 } },
+        data: { data: [], meta: { current_page: 1, total: 0, per_page: 20 } },
       });
 
     const summaryReq = http.expectOne(
@@ -344,7 +344,10 @@ describe('StudentDetailPage account link', () => {
   const GROUPS = {
     success: true,
     message: null,
-    data: { data: [{ id: 5, name: 'حلقة النور' }], meta: { current_page: 1, total: 1 } },
+    data: {
+      data: [{ id: 5, name: 'حلقة النور' }],
+      meta: { current_page: 1, total: 1, per_page: 20 },
+    },
   };
   const LEVELS = [{ id: 1, name_ar: 'المستوى الأول' }];
 

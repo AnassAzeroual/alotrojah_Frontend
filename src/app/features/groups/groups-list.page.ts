@@ -89,9 +89,10 @@ export class GroupsListPage {
     loader: () => firstValueFrom(this.groupsSvc.stats()),
   });
 
+  private readonly statsData = computed(() => (this.stats.hasValue() ? this.stats.value() : null));
   readonly loading = () => this.stats.isLoading();
-  readonly seasonName = () => this.stats.value()?.season_name ?? null;
-  readonly rows = () => this.stats.value()?.groups ?? [];
+  readonly seasonName = () => this.statsData()?.season_name ?? null;
+  readonly rows = () => this.statsData()?.groups ?? [];
 
   readonly q = signal('');
   readonly status = signal('');
@@ -118,7 +119,7 @@ export class GroupsListPage {
     ];
   });
 
-  readonly kpis = computed(() => this.stats.value()?.kpis ?? null);
+  readonly kpis = computed(() => this.statsData()?.kpis ?? null);
 
   private filtered = computed(() => {
     const needle = this.q().trim().toLowerCase();
@@ -185,6 +186,14 @@ export class GroupsListPage {
 
   protected toggleExpand(id: number): void {
     this.expandedId.set(this.expandedId() === id ? null : id);
+  }
+
+  /** Row click/keyboard only when the row itself is the target; nested
+   *  expander/edit controls must not navigate through event bubbling. */
+  protected openFromRow(event: Event, id: number): void {
+    if (event.target !== event.currentTarget) return;
+    if (event instanceof KeyboardEvent) event.preventDefault();
+    this.open(id);
   }
 
   protected open(id: number): void {
@@ -257,16 +266,16 @@ export class GroupsListPage {
   }
 
   readonly hasStatus = computed(
-    () => Object.keys(this.stats.value()?.breakdown?.status ?? {}).length > 0,
+    () => Object.keys(this.statsData()?.breakdown?.status ?? {}).length > 0,
   );
   readonly hasGender = computed(
-    () => Object.keys(this.stats.value()?.breakdown?.gender ?? {}).length > 0,
+    () => Object.keys(this.statsData()?.breakdown?.gender ?? {}).length > 0,
   );
   readonly hasScores = computed(() => this.rows().some((g) => g.avg_score !== null));
   readonly hasAtt = computed(() => this.rows().some((g) => g.attendance_pct !== null));
 
   readonly statusChart = computed((): ChartData => {
-    const b = this.stats.value()?.breakdown?.status ?? {};
+    const b = this.statsData()?.breakdown?.status ?? {};
     return this.doughnut(
       Object.entries(b).map(([key, n]) => ({ key, n })),
       (k) => `studentStatus.${k}`,
@@ -274,7 +283,7 @@ export class GroupsListPage {
   });
 
   readonly genderChart = computed((): ChartData => {
-    const b = this.stats.value()?.breakdown?.gender ?? {};
+    const b = this.statsData()?.breakdown?.gender ?? {};
     return this.doughnut(
       Object.entries(b).map(([key, n]) => ({ key, n })),
       (k) => `gender.${k}`,

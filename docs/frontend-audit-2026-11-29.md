@@ -491,10 +491,31 @@ it fails before any spec because `playwright.config.ts` still launches
 the current native backend and frontend environment use `:8001`; this is a
 pre-existing harness defect, not a regression from these changes.
 
-**Not applied:** the remaining unguarded `resource().value()` renders (A3 pages
-other than redeem), UI target-authorization affordances (A5), in-page dirty
-switches (A10), font subsetting/self-hosting, loading only the active locale,
-moving calendar/flatpickr CSS, delegation-token fragment work, and dev-dependency
+**Second full-stack pass (2026-11-29, uncommitted):** the remaining
+render-path `resource().value()` throws were swept across dashboard, detail,
+plans, levels, exams, groups, students/users, reports, centers, news,
+notifications and scoring; plans no longer copy the previous term into a newly
+selected term; workspace and exam-composer unsaved work is guarded; 401 expiry
+preserves dirty-page sessions; group/season edit failures show an error state;
+centers and pupil-group pickers walk all pages; destructive news/notification
+deletes confirm; student `left` and cancel-dirty behavior are fixed. The
+accessibility pass added focus traps to the setup guide/mobile drawer/users and
+scoring dialogs, dropdown keyboard navigation and focus return, pupil-specific
+score names, Enter-bubbling fixes, visible input focus, contrast/token repairs,
+translated labels and removal of the inert sidebar search. Backend fixes are
+recorded in the backend `docs/Agent.md` (cross-center group update, centerless
+staff fail-closed, Murajaa module match, camelCase resource params, student
+score self-filter, exam average/type validation, center-scoped `/dashboard/me`,
+board overview, account-wide rate limit). Verification: frontend gates pass
+with **295/295** tests; backend PHP lint, migrations on `alotrojah_verify`,
+session generator **PASS**, and a 13-endpoint API smoke all pass. E2e remains
+blocked by the stale Playwright config/port setup.
+
+**Not applied:** a few remaining page-level `.value()` paths (season calendar
+and a couple of secondary pickers/panels), UI target-authorization affordances
+(A5), some in-page dirty switches outside the workspace/exam/group flows,
+font subsetting/self-hosting, loading only the active locale, moving
+calendar/flatpickr CSS, delegation-token fragment work, and dev-dependency
 advisories.
 
 **Deployment caveat:** FTPS verification is enabled, but the certificate served

@@ -27,6 +27,7 @@ import {
 } from '../../shared/ui/dropdown/dropdown.component';
 import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
 import { SpinnerComponent } from '../../shared/ui/spinner/spinner.component';
+import { leaveController } from '../../core/guards/leave-controller';
 import { apiErrorKey } from '../../core/api/api-errors';
 
 type NoteDraft = {
@@ -57,7 +58,10 @@ export class WorkspacePage {
   readonly selectedWeek = signal<number | null>(null);
   readonly selectedSession = signal<number | null>(null);
   readonly groupData = computed(
-    () => (this.groups.value() ?? []).find((group) => group.id === this.selectedGroup()) ?? null,
+    () =>
+      (this.groups.hasValue() ? (this.groups.value() ?? []) : []).find(
+        (group) => group.id === this.selectedGroup(),
+      ) ?? null,
   );
 
   readonly weeks = resource({
@@ -101,42 +105,51 @@ export class WorkspacePage {
   readonly noteDrafts = signal<Record<string, NoteDraft>>({});
   readonly attendanceDraft = signal<Record<number, string>>({});
   readonly dirty = signal(false);
+  readonly leave = leaveController();
+  isDirty(): boolean {
+    return this.dirty();
+  }
   readonly saving = signal(false);
   readonly saved = signal(false);
   readonly errorKey = signal<string | null>(null);
   readonly openNotesFor = signal<number | null>(null);
 
   readonly groupOptions = computed<DropdownOption[]>(() =>
-    (this.groups.value() ?? []).map((group) => ({
+    (this.groups.hasValue() ? (this.groups.value() ?? []) : []).map((group) => ({
       value: String(group.id),
       label: group.name,
     })),
   );
 
   readonly weekOptions = computed<DropdownOption[]>(() =>
-    (this.weeks.value() ?? []).map((week) => ({
+    (this.weeks.hasValue() ? (this.weeks.value() ?? []) : []).map((week) => ({
       value: String(week.id),
       label: `W${week.week_number_global} · ${week.term_name ?? ''}`,
     })),
   );
 
   readonly sessionOptions = computed<DropdownOption[]>(() =>
-    (this.sessions.value() ?? []).map((session) => ({
+    (this.sessions.hasValue() ? (this.sessions.value() ?? []) : []).map((session) => ({
       value: String(session.id),
       label: `S${session.session_number_global} · ${session.session_type} · ${session.planned_date ?? ''}`,
     })),
   );
 
   readonly canEditAny = computed(() => {
-    const p = this.workspace.value()?.permissions;
+    const p = this.workspace.hasValue() ? this.workspace.value()?.permissions : null;
     return !!p && (p.attendance || p.hifz || p.murajaa);
   });
 
   readonly openStudent = computed(
-    () => this.workspace.value()?.students.find((s) => s.id === this.openNotesFor()) ?? null,
+    () =>
+      (this.workspace.hasValue() ? this.workspace.value()?.students : undefined)?.find(
+        (s) => s.id === this.openNotesFor(),
+      ) ?? null,
   );
 
-  readonly noteModules = computed(() => this.workspace.value()?.modules ?? []);
+  readonly noteModules = computed(() =>
+    this.workspace.hasValue() ? (this.workspace.value()?.modules ?? []) : [],
+  );
 
   readonly showAdd = signal(false);
   readonly addWeekId = signal<number | null>(null);
@@ -148,27 +161,29 @@ export class WorkspacePage {
   readonly addSaving = signal(false);
 
   private readonly init = effect(() => {
-    const groups = this.groups.value() ?? [];
+    const groups = this.groups.hasValue() ? (this.groups.value() ?? []) : [];
     if (this.selectedGroup() === null && groups.length === 1) {
       this.selectedGroup.set(groups[0].id);
     }
   });
 
   private readonly initWeek = effect(() => {
-    const weeks = this.weeks.value() ?? [];
+    const weeks = this.weeks.hasValue() ? (this.weeks.value() ?? []) : [];
     if (this.selectedWeek() !== null || weeks.length === 0) return;
     this.selectedWeek.set(weeks[0].id);
   });
 
   private readonly initSession = effect(() => {
-    const sessions = this.sessions.value() ?? [];
+    const sessions = this.sessions.hasValue() ? (this.sessions.value() ?? []) : [];
     if (this.selectedSession() !== null || sessions.length === 0) return;
     const current = sessions.find((session) => session.status !== 'cancelled') ?? sessions[0];
     this.selectedSession.set(current.id);
   });
 
   private readonly hydrate = effect(() => {
-    const workspace = this.workspace.value();
+    // A reload must not erase edits typed while the save/reload was in flight.
+    if (this.dirty() && this.workspace.hasValue()) return;
+    const workspace = this.workspace.hasValue() ? this.workspace.value() : null;
     if (!workspace) {
       this.drafts.set({});
       this.noteDrafts.set({});
@@ -201,30 +216,48 @@ export class WorkspacePage {
     this.errorKey.set(null);
   });
 
+  private confirmDiscard(action: () => void): void {
+    if (!this.dirty()) {
+      action();
+      return;
+    }
+    this.leave.confirmLeave().subscribe((leave) => {
+      if (leave) action();
+    });
+  }
+
   setGroup(value: DropdownValue): void {
     const id = dropdownNumber(value);
     if (id === this.selectedGroup()) return;
-    this.selectedGroup.set(id);
-    this.selectedWeek.set(null);
-    this.selectedSession.set(null);
-    this.dirty.set(false);
-    this.saved.set(false);
+    this.confirmDiscard(() => {
+      this.selectedGroup.set(id);
+      this.selectedWeek.set(null);
+      this.selectedSession.set(null);
+      this.dirty.set(false);
+      this.saved.set(false);
+    });
   }
 
   setWeek(value: DropdownValue): void {
     const id = dropdownNumber(value);
     if (id === this.selectedWeek()) return;
-    this.selectedWeek.set(id);
-    this.selectedSession.set(null);
-    this.dirty.set(false);
-    this.saved.set(false);
+    this.confirmDiscard(() => {
+      this.selectedWeek.set(id);
+      this.selectedSession.set(null);
+      this.dirty.set(false);
+      this.saved.set(false);
+    });
   }
 
   setSession(value: DropdownValue): void {
-    this.selectedSession.set(dropdownNumber(value));
-    this.dirty.set(false);
-    this.saved.set(false);
-    this.errorKey.set(null);
+    const id = dropdownNumber(value);
+    if (id === this.selectedSession()) return;
+    this.confirmDiscard(() => {
+      this.selectedSession.set(id);
+      this.dirty.set(false);
+      this.saved.set(false);
+      this.errorKey.set(null);
+    });
   }
 
   scoreValue(student: WorkspaceStudent, module: WorkspaceModule): string {
@@ -297,7 +330,7 @@ export class WorkspacePage {
   }
 
   canEdit(module: WorkspaceModule): boolean {
-    const permissions = this.workspace.value()?.permissions;
+    const permissions = this.workspace.hasValue() ? this.workspace.value()?.permissions : null;
     if (!permissions) return false;
     return module.scope === 'murajaa' ? permissions.murajaa : permissions.hifz;
   }
@@ -310,7 +343,7 @@ export class WorkspacePage {
   }
 
   save(): void {
-    const workspace = this.workspace.value();
+    const workspace = this.workspace.hasValue() ? this.workspace.value() : null;
     if (!workspace || this.saving() || !this.dirty()) return;
 
     for (const student of workspace.students) {

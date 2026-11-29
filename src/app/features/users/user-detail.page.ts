@@ -23,6 +23,7 @@ import {
 } from '../../shared/ui/dropdown/dropdown.component';
 import { SpinnerComponent } from '../../shared/ui/spinner/spinner.component';
 import { PasswordFieldComponent } from '../../shared/ui/password-field/password-field.component';
+import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
 import { leaveController } from '../../core/guards/leave-controller';
 import { Role, TeacherType } from '../../core/api/models';
 
@@ -47,6 +48,7 @@ interface UserForm {
     DropdownComponent,
     SpinnerComponent,
     PasswordFieldComponent,
+    EmptyStateComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './user-detail.page.html',
@@ -121,7 +123,7 @@ export class UserDetailPage {
   });
 
   readonly centerOptions = computed<DropdownOption[]>(() => {
-    const data = this.centersRes.value()?.data ?? [];
+    const data = this.centersRes.hasValue() ? (this.centersRes.value()?.data ?? []) : [];
     return [
       { value: '', labelKey: 'registrations.pick_center' },
       ...data.map((c) => ({ value: c.id, label: c.name })),
@@ -143,6 +145,8 @@ export class UserDetailPage {
   });
 
   readonly loading = () => this.userRes.isLoading() || this.centersRes.isLoading();
+  /** A missing/deleted user must show an empty state, not an empty edit form. */
+  readonly notFound = computed(() => !this.isNew() && this.userRes.error() !== undefined);
 
   constructor() {
     effect(() => {
@@ -155,7 +159,7 @@ export class UserDetailPage {
     });
 
     effect(() => {
-      const u = this.userRes.value();
+      const u = this.userRes.hasValue() ? this.userRes.value() : null;
       if (u && !this.isNew()) {
         this.form.patchValue({
           full_name: u.full_name,

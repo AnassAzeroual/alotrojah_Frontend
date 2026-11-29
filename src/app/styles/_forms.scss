@@ -30,7 +30,6 @@
     }
 
     &:focus {
-      outline: none;
       border-color: var(--green-500);
       box-shadow: 0 0 0 3px color-mix(in srgb, var(--green-500) 22%, transparent);
     }
@@ -200,7 +199,6 @@ app-dropdown.ng-touched.ng-invalid .dd-btn {
     min-width: 0;
 
     &:focus {
-      outline: none;
       border-color: var(--green-500);
       box-shadow: 0 0 0 3px color-mix(in srgb, var(--green-500) 22%, transparent);
     }

@@ -105,7 +105,9 @@
     </div>
   }
 
-  @if (loading()) {
+  @if (!loading() && !detail()) {
+    <app-empty-state />
+  } @else if (loading()) {
     <div class="stack" aria-hidden="true">
       <div class="skeleton sk-card"></div>
       <div class="skeleton sk-card"></div>
@@ -215,8 +217,9 @@
                 tabindex="0"
                 class="row-link"
                 [style.--i]="$index"
-                (click)="open(s.id)"
-                (keydown.enter)="open(s.id)"
+                (click)="openFromRow($event, s.id)"
+                (keydown.enter)="openFromRow($event, s.id)"
+                (keydown.space)="openFromRow($event, s.id)"
               >
                 <td [attr.data-label]="'dash.studentName' | translate">
                   <span class="cell-name">

@@ -24,6 +24,7 @@ import {
   dropdownNumber,
 } from '../../shared/ui/dropdown/dropdown.component';
 import { SpinnerComponent } from '../../shared/ui/spinner/spinner.component';
+import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
 
 interface TermRow {
   name: FormControl<string>;
@@ -84,6 +85,7 @@ function currentHijriYear(): number {
     SpinnerComponent,
     DatePickerComponent,
     DropdownComponent,
+    EmptyStateComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './season-create.page.html',
@@ -119,7 +121,10 @@ export class SeasonCreatePage {
         : Promise.resolve([]),
   });
   readonly centerOptions = computed<DropdownOption[]>(() =>
-    (this.centersRes.value() ?? []).map((c) => ({ value: c.id, label: c.name })),
+    (this.centersRes.hasValue() ? (this.centersRes.value() ?? []) : []).map((c) => ({
+      value: c.id,
+      label: c.name,
+    })),
   );
 
   /** Dirty guard: a half-built season (typed or templated) blocks leave. */
@@ -156,11 +161,17 @@ export class SeasonCreatePage {
     loader: ({ params }) =>
       params.id === null ? Promise.resolve(null) : firstValueFrom(this.seasonsSvc.get(params.id)),
   });
+  protected readonly detailLoading = computed(
+    () => this.editId() !== null && this.detailRes.isLoading(),
+  );
+  protected readonly detailFailed = computed(
+    () => this.editId() !== null && this.detailRes.error() !== undefined,
+  );
 
   constructor() {
     effect(() => {
       const id = this.editId();
-      const s = this.detailRes.value();
+      const s = this.detailRes.hasValue() ? this.detailRes.value() : null;
       if (id === null || !s || this.seededFor() === id) return;
       this.form.patchValue(
         {

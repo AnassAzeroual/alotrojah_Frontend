@@ -231,33 +231,6 @@
   flex: none;
 }
 
-.side-search {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  background: var(--color-surface-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: var(--space-2) var(--space-3);
-
-  svg {
-    width: 18px;
-    height: 18px;
-    color: var(--color-muted);
-    flex: none;
-  }
-
-  input {
-    border: 0;
-    background: transparent;
-    outline: 0;
-    width: 100%;
-    color: inherit;
-    font: inherit;
-    font-size: var(--text-sm);
-  }
-}
-
 .side-nav {
   display: flex;
   flex-direction: column;
@@ -312,13 +285,14 @@
   }
 
   &.active {
-    color: #fff;
+    // Dark text passes on both teal stops (7.01:1 and 5.16:1).
+    color: #101c19;
     background: linear-gradient(135deg, #00b8a9, #0e9f6e);
     box-shadow: var(--glow-teal);
 
     .ico {
-      background: rgb(255 255 255 / 0.18);
-      color: #fff;
+      background: rgb(255 255 255 / 0.35);
+      color: #101c19;
     }
   }
 }
@@ -326,8 +300,7 @@
 .shell.collapsed .side-nav a .lbl,
 .shell.collapsed .brand-txt,
 .shell.collapsed .brand-badge,
-.shell.collapsed .nav-caption,
-.shell.collapsed .side-search {
+.shell.collapsed .nav-caption {
   display: none;
 }
 
@@ -689,10 +662,6 @@
   .shell.collapsed .nav-caption,
   .shell.collapsed .brand-badge {
     display: revert;
-  }
-
-  .shell.collapsed .side-search {
-    display: flex;
   }
 
   .shell.collapsed .side-foot .foot-btn {

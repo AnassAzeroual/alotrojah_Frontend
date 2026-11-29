@@ -73,9 +73,14 @@ export class DashboardPage {
     },
   });
 
+  private readonly overviewData = computed(() =>
+    this.overview.hasValue() ? this.overview.value() : null,
+  );
+  private readonly meData = computed(() => (this.me.hasValue() ? this.me.value() : null));
+
   readonly centerOptions = computed<DropdownOption[]>(() => [
     { value: '', label: this.instant('dash.allCenters') },
-    ...(this.overview.value()?.scope.centers ?? []).map((center) => ({
+    ...(this.overviewData()?.scope.centers ?? []).map((center) => ({
       value: String(center.id),
       label: center.name,
     })),
@@ -87,14 +92,14 @@ export class DashboardPage {
   });
 
   readonly scopeLabel = computed(() => {
-    const scope = this.overview.value()?.scope;
+    const scope = this.overviewData()?.scope;
     const center = (scope?.centers ?? []).find((item) => item.id === scope?.center_id);
     return scope?.center_name ?? center?.name ?? this.instant('dash.allCenters');
   });
 
   // Student view ------------------------------------------------------------
   readonly meKpis = computed(() => {
-    const data = this.me.value();
+    const data = this.meData();
     return {
       avgScore: data?.season?.season_avg_score ?? null,
       avgSarraj: data?.season?.season_avg_sarraj ?? null,
@@ -105,7 +110,7 @@ export class DashboardPage {
   });
 
   readonly studentTrend = computed<ChartData<'line'>>(() => {
-    const rows = this.me.value()?.weekly ?? [];
+    const rows = this.meData()?.weekly ?? [];
     return {
       labels: rows.map((row) => `W${row.week_id}`),
       datasets: [
@@ -139,13 +144,13 @@ export class DashboardPage {
   });
 
   // Staff view --------------------------------------------------------------
-  readonly kpis = computed(() => this.overview.value()?.kpis ?? null);
-  readonly groups = computed(() => this.overview.value()?.groups ?? []);
-  readonly centers = computed(() => this.overview.value()?.centers ?? []);
-  readonly topStudents = computed(() => this.overview.value()?.top_students ?? []);
+  readonly kpis = computed(() => this.overviewData()?.kpis ?? null);
+  readonly groups = computed(() => this.overviewData()?.groups ?? []);
+  readonly centers = computed(() => this.overviewData()?.centers ?? []);
+  readonly topStudents = computed(() => this.overviewData()?.top_students ?? []);
 
   readonly weeklyChart = computed<ChartData<'line'>>(() => {
-    const rows = this.overview.value()?.trends.weekly ?? [];
+    const rows = this.overviewData()?.trends.weekly ?? [];
     return {
       labels: rows.map((row) => `W${row.week}`),
       datasets: [
@@ -193,7 +198,7 @@ export class DashboardPage {
   };
 
   readonly attendanceChart = computed<ChartData<'doughnut'>>(() => {
-    const rows = this.overview.value()?.distributions.attendance ?? [];
+    const rows = this.overviewData()?.distributions.attendance ?? [];
     return {
       labels: rows.map((row) => this.instant(`attendance.${row.status}`)),
       datasets: [
@@ -207,7 +212,7 @@ export class DashboardPage {
   });
 
   readonly scoreChart = computed<ChartData<'bar'>>(() => {
-    const rows = this.overview.value()?.distributions.scores ?? [];
+    const rows = this.overviewData()?.distributions.scores ?? [];
     return {
       labels: rows.map((row) => this.instant(`dash.band_${row.band}`)),
       datasets: [
@@ -275,7 +280,7 @@ export class DashboardPage {
   });
 
   readonly levelChart = computed<ChartData<'doughnut'>>(() => {
-    const rows = this.overview.value()?.distributions.levels ?? [];
+    const rows = this.overviewData()?.distributions.levels ?? [];
     return {
       labels: rows.map((row) => row.label),
       datasets: [
@@ -289,7 +294,7 @@ export class DashboardPage {
   });
 
   readonly genderChart = computed<ChartData<'doughnut'>>(() => {
-    const rows = this.overview.value()?.distributions.genders ?? [];
+    const rows = this.overviewData()?.distributions.genders ?? [];
     return {
       labels: rows.map((row) => this.instant(`gender.${row.gender}`)),
       datasets: [

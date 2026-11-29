@@ -72,7 +72,7 @@
                         max="60"
                         [value]="r.hizb ?? ''"
                         (input)="setPortion(r.student_id, 'hizb', $any($event.target).value)"
-                        [attr.aria-label]="'weeklyExam.hizb' | translate"
+                        [attr.aria-label]="('weeklyExam.hizb' | translate) + ' - ' + r.full_name"
                         [attr.data-testid]="'weekly-hizb-' + r.student_id"
                       />
                       <input
@@ -82,7 +82,7 @@
                         max="8"
                         [value]="r.thumn ?? ''"
                         (input)="setPortion(r.student_id, 'thumn', $any($event.target).value)"
-                        [attr.aria-label]="'weeklyExam.thumn' | translate"
+                        [attr.aria-label]="('weeklyExam.thumn' | translate) + ' - ' + r.full_name"
                         [attr.data-testid]="'weekly-thumn-' + r.student_id"
                       />
                     </span>
@@ -103,7 +103,9 @@
                         [max]="surahMax(r.surah) ?? ''"
                         [value]="r.ayah_from ?? ''"
                         (input)="setPortion(r.student_id, 'ayah_from', $any($event.target).value)"
-                        [attr.aria-label]="'weeklyExam.ayah_from' | translate"
+                        [attr.aria-label]="
+                          ('weeklyExam.ayah_from' | translate) + ' - ' + r.full_name
+                        "
                         [attr.data-testid]="'weekly-ayah-from-' + r.student_id"
                       />
                       <input
@@ -113,7 +115,7 @@
                         [max]="surahMax(r.surah) ?? ''"
                         [value]="r.ayah_to ?? ''"
                         (input)="setPortion(r.student_id, 'ayah_to', $any($event.target).value)"
-                        [attr.aria-label]="'weeklyExam.ayah_to' | translate"
+                        [attr.aria-label]="('weeklyExam.ayah_to' | translate) + ' - ' + r.full_name"
                         [attr.data-testid]="'weekly-ayah-to-' + r.student_id"
                       />
                     </span>
@@ -128,7 +130,7 @@
                       [max]="m.max_points"
                       [value]="r.scores[m.code] ?? ''"
                       (input)="setScore(r.student_id, m.code, $any($event.target).value)"
-                      [attr.aria-label]="m.name_ar"
+                      [attr.aria-label]="m.name_ar + ' - ' + r.full_name"
                       [attr.data-testid]="'weekly-score-' + r.student_id + '-' + m.code"
                     />
                   </td>

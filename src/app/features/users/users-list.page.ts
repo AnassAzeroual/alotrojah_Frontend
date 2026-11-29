@@ -1,3 +1,4 @@
+import { A11yModule } from '@angular/cdk/a11y';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -43,7 +44,14 @@ const COLUMNS: readonly ListColumn[] = [
 @Component({
   selector: 'app-users-list-page',
   standalone: true,
-  imports: [RouterLink, TranslatePipe, DropdownComponent, ListTableComponent, ListTableColDef],
+  imports: [
+    A11yModule,
+    RouterLink,
+    TranslatePipe,
+    DropdownComponent,
+    ListTableComponent,
+    ListTableColDef,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './users-list.page.html',
   styleUrl: './users-list.page.scss',
@@ -112,11 +120,11 @@ export class UsersListPage {
   });
 
   readonly rows = linkedSignal<UserResource[] | undefined, UserResource[]>({
-    source: () => this.query.value()?.data,
+    source: () => (this.query.hasValue() ? this.query.value()?.data : undefined),
     computation: (source, previous) => source ?? previous?.value ?? [],
   });
   readonly total = linkedSignal<number | undefined, number>({
-    source: () => this.query.value()?.meta.total,
+    source: () => (this.query.hasValue() ? this.query.value()?.meta.total : undefined),
     computation: (source, previous) => source ?? previous?.value ?? 0,
   });
 
@@ -127,7 +135,10 @@ export class UsersListPage {
 
   protected centerName(id: number | null): string | null {
     if (id === null) return null;
-    return this.centers.value()?.data.find((c) => c.id === id)?.name ?? null;
+    return (
+      (this.centers.hasValue() ? this.centers.value()?.data : undefined)?.find((c) => c.id === id)
+        ?.name ?? null
+    );
   }
 
   protected resetPage(): void {

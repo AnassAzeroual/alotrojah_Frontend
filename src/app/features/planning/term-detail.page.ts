@@ -58,7 +58,7 @@ export class TermDetailPage {
   });
 
   private readonly season = resource({
-    params: () => ({ id: this.term.value()?.season_id ?? null }),
+    params: () => ({ id: this.term.hasValue() ? (this.term.value()?.season_id ?? null) : null }),
     loader: ({ params }) =>
       params.id === null ? Promise.resolve(null) : firstValueFrom(this.seasonsSvc.get(params.id)),
   });
@@ -69,18 +69,23 @@ export class TermDetailPage {
     if (role === 'admin') return true;
     if (role !== 'supervisor') return false;
     const centerId = this.auth.currentUser()?.center_id;
-    return centerId != null && this.season.value()?.center_id === centerId;
+    return (
+      centerId != null && this.season.hasValue() && this.season.value()?.center_id === centerId
+    );
   });
 
   /** Sibling terms of the same season — the terms list this page was missing. */
   private readonly siblings = resource({
-    params: () => ({ s: this.term.value()?.season_id ?? null }),
+    params: () => ({ s: this.term.hasValue() ? (this.term.value()?.season_id ?? null) : null }),
     loader: ({ params }) =>
       params.s === null ? Promise.resolve([]) : firstValueFrom(this.planning.terms(params.s)),
   });
 
   protected readonly termOptions = computed<DropdownOption[]>(() =>
-    (this.siblings.value() ?? []).map((t) => ({ value: String(t.id), label: t.name_ar })),
+    (this.siblings.hasValue() ? (this.siblings.value() ?? []) : []).map((t) => ({
+      value: String(t.id),
+      label: t.name_ar,
+    })),
   );
 
   protected readonly num = dropdownNumber;
@@ -103,13 +108,13 @@ export class TermDetailPage {
     if (!this.renaming()) return false;
     const cur = this.renameValue().trim();
     if (cur === '') return false;
-    return cur !== (this.term.value()?.name_ar ?? '');
+    return cur !== (this.term.hasValue() ? (this.term.value()?.name_ar ?? '') : '');
   }
   readonly renameSaving = signal(false);
 
   constructor() {
     effect(() => {
-      const t = this.term.value();
+      const t = this.term.hasValue() ? this.term.value() : null;
       if (t && !this.renaming()) this.renameValue.set(t.name_ar);
       // Never render a wall of collapsed cards: open the first week on each
       // fresh term load (user toggles afterwards are never overridden).

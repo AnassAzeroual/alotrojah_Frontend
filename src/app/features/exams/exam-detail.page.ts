@@ -37,15 +37,21 @@ export class ExamDetailPage {
     loader: ({ params }) => firstValueFrom(this.examsSvc.get(params.id)),
   });
 
-  readonly questions = computed(() => this.exam.value()?.questions ?? []);
-  readonly score = computed(() => this.exam.value()?.overall_avg ?? null);
+  readonly questions = computed(() =>
+    this.exam.hasValue() ? (this.exam.value()?.questions ?? []) : [],
+  );
+  readonly score = computed(() =>
+    this.exam.hasValue() ? (this.exam.value()?.overall_avg ?? null) : null,
+  );
   readonly scorePercent = computed(() =>
     Math.max(0, Math.min(100, Math.round(((this.score() ?? 0) / 20) * 100))),
   );
   readonly answeredCount = computed(
     () => this.questions().filter((q) => q.score !== null && q.score !== undefined).length,
   );
-  readonly studentInitial = computed(() => (this.exam.value()?.student_name ?? '?').slice(0, 1));
+  readonly studentInitial = computed(() =>
+    (this.exam.hasValue() ? (this.exam.value()?.student_name ?? '?') : '?').slice(0, 1),
+  );
   readonly weightsTotal = computed(
     () =>
       Math.round(

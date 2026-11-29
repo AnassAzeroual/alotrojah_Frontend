@@ -37,7 +37,7 @@
       <div class="skeleton sk-card"></div>
       <div class="skeleton sk-card"></div>
     </div>
-  } @else if ((items.value() ?? []).length === 0) {
+  } @else if (!items.hasValue() || (items.value() ?? []).length === 0) {
     <app-empty-state />
   } @else {
     @for (m of items.value() ?? []; track m.id) {

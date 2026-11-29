@@ -138,6 +138,20 @@ export class AuthService {
     return refresh$;
   }
 
+  /**
+   * Expire the session without bypassing dirty-route guards. If the user
+   * chooses to stay on an unsaved page, keep the token/state intact instead of
+   * leaving them on a protected page with a dead session.
+   */
+  expireSession(): void {
+    void this.router
+      .navigate(['/login'])
+      .then((navigated) => {
+        if (navigated) this.clearLocal();
+      })
+      .catch(() => undefined);
+  }
+
   logout(): void {
     // Navigate first: a route canDeactivate guard may offer "stay on page"
     // for unsaved work. Only tear down the session if the user actually left.

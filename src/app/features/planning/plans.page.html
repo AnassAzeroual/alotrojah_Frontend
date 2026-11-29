@@ -14,12 +14,12 @@
       />
     </label>
     <div class="cluster">
-      @for (s of found.value() ?? []; track s.id) {
+      @for (s of found.hasValue() ? (found.value() ?? []) : []; track s.id) {
         <button
           type="button"
           class="pick"
           [class.on]="pickedStudent() === s.id"
-          (click)="pickedStudent.set(s.id)"
+          (click)="pickStudent(s.id)"
         >
           {{ s.full_name }}
         </button>
@@ -33,11 +33,11 @@
       <app-dropdown
         [options]="termOptions()"
         [value]="txt(pickedTerm())"
-        (valueChange)="pickedTerm.set(num($event)); loadIntoForm()"
+        (valueChange)="setTerm(num($event))"
         ariaLabelKey="planning.pick_term"
       />
     </label>
-    @if (plan.value()) {
+    @if (plan.hasValue() && plan.value()) {
       <button type="button" class="btn btn-ghost" (click)="loadIntoForm()">
         {{ 'planning.load_existing' | translate }}
       </button>

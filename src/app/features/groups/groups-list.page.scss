@@ -268,12 +268,12 @@ tbody td {
 
   &.ok {
     background: var(--color-ok-soft);
-    color: var(--color-ok);
+    color: var(--green-700);
   }
 
   &.warn {
     background: var(--color-warn-soft);
-    color: var(--color-warn);
+    color: var(--color-gold-dark);
   }
 }
 

@@ -1,3 +1,4 @@
+import { A11yModule } from '@angular/cdk/a11y';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -11,7 +12,7 @@ import { SetupGuideService, SetupStep } from '../../settings/setup-guide.service
 @Component({
   selector: 'app-setup-guide',
   standalone: true,
-  imports: [RouterLink, TranslatePipe],
+  imports: [A11yModule, RouterLink, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './setup-guide.component.html',
   styleUrl: './setup-guide.component.scss',

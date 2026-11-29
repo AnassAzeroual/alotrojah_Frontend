@@ -175,7 +175,7 @@
         <div class="skeleton sk-card"></div>
         <div class="skeleton sk-card"></div>
       </div>
-    } @else if (brief.value()) {
+    } @else if (brief.hasValue() && brief.value()) {
       <article class="student-hero anim-rise" style="--i: 1" data-testid="exam-student-card">
         <div class="hero-main">
           <span class="avatar-xl" aria-hidden="true">{{

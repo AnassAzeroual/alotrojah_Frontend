@@ -18,8 +18,8 @@ export const GROUPS_ROUTES: Routes = [
   },
   {
     // NOTE: ':id/edit' (two segments) never collides with ':id' (one), but it
-    // stays above it so the intent reads top-down. Owner-teachers keep the
-    // inline edit on detail — roleGuard cannot check ownership.
+    // stays above it so the intent reads top-down. Inline detail editing is
+    // limited to admin/supervisor, matching GroupController::update.
     path: ':id/edit',
     loadComponent: () => import('./group-form.page').then((m) => m.GroupFormPage),
     canActivate: [roleGuard],
@@ -30,6 +30,7 @@ export const GROUPS_ROUTES: Routes = [
     path: ':id',
     loadComponent: () => import('./group-detail.page').then((m) => m.GroupDetailPage),
     canActivate: [roleGuard],
+    canDeactivate: [dirtyGuard],
     data: { roles: ['admin', 'supervisor', 'teacher'] },
   },
 ];

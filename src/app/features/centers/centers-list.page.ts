@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, resource, signal } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
-import { firstValueFrom, map } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import { CentersService } from '../../core/api/centers.service';
 import { leaveController } from '../../core/guards/leave-controller';
 import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
@@ -67,7 +67,7 @@ export class CentersListPage {
 
   readonly centers = resource({
     params: () => ({ t: this.tick() }),
-    loader: () => firstValueFrom(this.centersSvc.list().pipe(map((p) => p.data))),
+    loader: () => firstValueFrom(this.centersSvc.listAll()),
   });
 
   private clean(v: string, max: number): string | null {

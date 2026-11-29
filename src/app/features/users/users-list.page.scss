@@ -90,8 +90,8 @@
 }
 
 .role-badge.supervisor {
-  background: var(--color-warning-soft);
-  color: var(--color-warning);
+  background: var(--color-warn-soft);
+  color: var(--color-warn);
 }
 
 .role-badge.teacher {
@@ -100,12 +100,12 @@
 }
 
 .role-badge.student {
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
+  background: var(--green-50);
+  color: var(--green-700);
 }
 
 .role-badge.board {
-  background: var(--color-muted-soft);
+  background: var(--color-bg-hover);
   color: var(--color-muted);
 }
 
@@ -119,8 +119,8 @@
 }
 
 .status-badge.active {
-  background: var(--color-success-soft);
-  color: var(--color-success);
+  background: var(--color-ok-soft);
+  color: var(--green-700);
 }
 
 .status-badge.inactive {

@@ -23,6 +23,7 @@ import {
   StudentExamBriefResponse,
 } from '../../core/api/models';
 import { LanguageService } from '../../core/i18n/language.service';
+import { leaveController } from '../../core/guards/leave-controller';
 import {
   DropdownComponent,
   DropdownOption,
@@ -107,6 +108,10 @@ export class ExamsListPage {
   readonly errorKey = signal<string | null>(null);
 
   readonly live = signal(false);
+  readonly leave = leaveController();
+  isDirty(): boolean {
+    return this.live() || this.paperModel1().length > 0 || this.paperModel2() !== null;
+  }
   readonly liveQuestions = signal<LiveQuestion[]>([]);
   private liveSeq = 0;
 
@@ -196,7 +201,7 @@ export class ExamsListPage {
     loader: () => this.groupsSvc.listAll({ is_active: true }),
   });
 
-  readonly groups = computed(() => this.groupsRes.value() ?? []);
+  readonly groups = computed(() => this.groupsData());
   readonly groupName = computed(
     () => this.groups().find((g) => g.id === this.groupId())?.name ?? null,
   );
@@ -214,7 +219,7 @@ export class ExamsListPage {
     },
   });
 
-  readonly pupils = computed(() => this.pupilsRes.value() ?? []);
+  readonly pupils = computed(() => this.pupilsData());
   readonly pupilName = computed(
     () =>
       this.student()?.full_name ??
@@ -237,16 +242,16 @@ export class ExamsListPage {
         : firstValueFrom(this.studentsSvc.examBrief(params.id)),
   });
 
-  readonly student = computed(() => this.brief.value()?.student ?? null);
-  readonly group = computed(() => this.brief.value()?.group ?? null);
-  readonly summary = computed(() => this.brief.value()?.summary ?? null);
-  readonly memorization = computed(() => this.brief.value()?.memorization ?? null);
-  readonly exams = computed(() => this.brief.value()?.exams ?? []);
+  readonly student = computed(() => this.briefData()?.student ?? null);
+  readonly group = computed(() => this.briefData()?.group ?? null);
+  readonly summary = computed(() => this.briefData()?.summary ?? null);
+  readonly memorization = computed(() => this.briefData()?.memorization ?? null);
+  readonly exams = computed(() => this.briefData()?.exams ?? []);
   readonly mode = computed(() => this.student()?.memorization_mode ?? 'thumn');
   readonly isThumn = computed(() => this.mode() === 'thumn');
 
   readonly sourceKey = computed(() => {
-    const source = this.brief.value()?.current?.source;
+    const source = this.briefData()?.current?.source;
     return source === 'last_exam' || source === 'last_log'
       ? `exam.source_${source}`
       : 'exam.source_manual';
@@ -258,7 +263,7 @@ export class ExamsListPage {
   });
 
   protected readonly surahOptions = computed<DropdownOption[]>(() =>
-    (this.surahsRes.value() ?? []).map((s) => ({
+    this.surahsData().map((s) => ({
       value: s.id,
       label: `${s.id} · ${s.name_ar}`,
     })),
@@ -270,17 +275,17 @@ export class ExamsListPage {
 
   protected surahMaxFor(id: number | null): number | null {
     if (id === null) return null;
-    return (this.surahsRes.value() ?? []).find((s) => s.id === id)?.ayahs_count ?? null;
+    return this.surahsData().find((s) => s.id === id)?.ayahs_count ?? null;
   }
 
   protected surahName(id: number | null): string {
     if (id === null) return '—';
-    return (this.surahsRes.value() ?? []).find((s) => s.id === id)?.name_ar ?? String(id);
+    return this.surahsData().find((s) => s.id === id)?.name_ar ?? String(id);
   }
 
   private readonly termsRes = resource({
     params: () => ({
-      s: this.brief.value()?.season?.id ?? null,
+      s: this.briefData()?.season?.id ?? null,
       termType: this.isTermType(),
     }),
     loader: ({ params }) =>
@@ -289,14 +294,28 @@ export class ExamsListPage {
         : firstValueFrom(this.planning.terms(params.s)),
   });
 
+  private readonly groupsData = computed(() =>
+    this.groupsRes.hasValue() ? (this.groupsRes.value() ?? []) : [],
+  );
+  private readonly pupilsData = computed(() =>
+    this.pupilsRes.hasValue() ? (this.pupilsRes.value() ?? []) : [],
+  );
+  private readonly surahsData = computed(() =>
+    this.surahsRes.hasValue() ? (this.surahsRes.value() ?? []) : [],
+  );
+  private readonly termsData = computed(() =>
+    this.termsRes.hasValue() ? (this.termsRes.value() ?? []) : [],
+  );
+  private readonly briefData = computed(() => (this.brief.hasValue() ? this.brief.value() : null));
+
   protected readonly termOptions = computed<DropdownOption[]>(() => [
     { value: '', label: '—' },
-    ...(this.termsRes.value() ?? []).map((t) => ({ value: t.id, label: t.name_ar })),
+    ...this.termsData().map((t) => ({ value: t.id, label: t.name_ar })),
   ]);
 
   private readonly autoTerm = effect(() => {
     if (!this.isTermType()) return;
-    const rows = this.termsRes.value() ?? [];
+    const rows = this.termsData();
     if (rows.length === 0) return;
     if (this.termId() !== null && rows.some((t) => t.id === this.termId())) return;
     this.termId.set(rows[0].id);
@@ -377,30 +396,46 @@ export class ExamsListPage {
     return out;
   });
 
+  private confirmCloseLive(action: () => void): void {
+    if (!this.live()) {
+      action();
+      return;
+    }
+    this.leave.confirmLeave().subscribe((leave) => {
+      if (!leave) return;
+      this.closeLive();
+      action();
+    });
+  }
+
   protected pickGroup(id: number): void {
-    if (this.live()) this.closeLive();
-    this.groupId.set(id);
-    this.studentId.set(null);
-    this.seededFor.set(null);
+    this.confirmCloseLive(() => {
+      this.groupId.set(id);
+      this.studentId.set(null);
+      this.seededFor.set(null);
+    });
   }
 
   protected pickPupil(id: number): void {
-    if (this.live()) this.closeLive();
-    this.studentId.set(id);
-    this.seededFor.set(null);
+    this.confirmCloseLive(() => {
+      this.studentId.set(id);
+      this.seededFor.set(null);
+    });
   }
 
   protected backToGroups(): void {
-    if (this.live()) this.closeLive();
-    this.groupId.set(null);
-    this.studentId.set(null);
-    this.seededFor.set(null);
+    this.confirmCloseLive(() => {
+      this.groupId.set(null);
+      this.studentId.set(null);
+      this.seededFor.set(null);
+    });
   }
 
   protected backToPupils(): void {
-    if (this.live()) this.closeLive();
-    this.studentId.set(null);
-    this.seededFor.set(null);
+    this.confirmCloseLive(() => {
+      this.studentId.set(null);
+      this.seededFor.set(null);
+    });
   }
 
   protected selectType(type: ExamType): void {
@@ -417,7 +452,7 @@ export class ExamsListPage {
 
   /** Seed the editable portion from the brief once per pupil. */
   private readonly seedPortion = effect(() => {
-    const b = this.brief.value();
+    const b = this.briefData();
     const id = this.studentId();
     if (!b || id === null || b.student.id !== id || this.seededFor() === id) return;
     const c = b.current;
@@ -465,7 +500,7 @@ export class ExamsListPage {
   }
 
   protected startTest(): void {
-    const b = this.brief.value();
+    const b = this.briefData();
     if (!b || this.studentId() === null || this.saving() || this.live()) return;
     if (this.blockers().length > 0) return;
     const prompt = this.portionValid() ? this.portionLabel() : '';
@@ -679,7 +714,7 @@ export class ExamsListPage {
   }
 
   private saveExam(questions: NonNullable<StoreExamRequest['questions']>): void {
-    const b = this.brief.value();
+    const b = this.briefData();
     if (!b || this.studentId() === null) return;
     const seasonScoped = this.selectedType() === 'final_season' || this.selectedType() === 'weekly';
     if (seasonScoped && b.season === null) {

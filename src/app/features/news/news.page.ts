@@ -15,6 +15,7 @@ import {
 } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { firstValueFrom, map } from 'rxjs';
+import { AppDialogService } from '../../shared/ui/app-dialog/app-dialog.service';
 import { AnnouncementsService } from '../../core/api/announcements.service';
 import { Audience } from '../../core/api/models';
 import { leaveController } from '../../core/guards/leave-controller';
@@ -40,6 +41,7 @@ import { SpinnerComponent } from '../../shared/ui/spinner/spinner.component';
 })
 export class NewsPage {
   private readonly news = inject(AnnouncementsService);
+  private readonly dialogs = inject(AppDialogService);
   private readonly auth = inject(AuthService);
   private readonly groupsSvc = inject(GroupsService);
 
@@ -120,7 +122,10 @@ export class NewsPage {
   ];
   readonly groupOptions = computed(() => [
     { value: '', label: '—' },
-    ...(this.groups.value() ?? []).map((g) => ({ value: g.id, label: g.name })),
+    ...(this.groups.hasValue() ? (this.groups.value() ?? []) : []).map((g) => ({
+      value: g.id,
+      label: g.name,
+    })),
   ]);
 
   readonly form = new FormGroup({
@@ -183,6 +188,16 @@ export class NewsPage {
   }
 
   remove(id: number): void {
-    this.news.remove(id).subscribe(() => this.tick.update((n) => n + 1));
+    this.dialogs
+      .confirm({
+        titleKey: 'common.delete',
+        messageKey: 'common.delete_confirm',
+        confirmKey: 'common.delete',
+        cancelKey: 'common.cancel',
+        danger: true,
+      })
+      .subscribe((confirmed) => {
+        if (confirmed) this.news.remove(id).subscribe(() => this.tick.update((n) => n + 1));
+      });
   }
 }

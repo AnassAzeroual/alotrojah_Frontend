@@ -34,7 +34,7 @@
         ariaLabelKey="planning.pick_term"
       />
     </label>
-    @if (report.value()) {
+    @if (report.hasValue() && report.value()) {
       <button type="button" class="btn btn-primary" (click)="print()">
         {{ 'report.print' | translate }}
       </button>
@@ -46,7 +46,7 @@
       <div class="skeleton sk-card"></div>
       <div class="skeleton sk-card"></div>
     </div>
-  } @else if (report.value(); as r) {
+  } @else if (report.hasValue() && report.value(); as r) {
     <article class="print-sheet card">
       <h2>{{ r.student.full_name }} — {{ r.term.name_ar }}</h2>
       @if (r.result) {

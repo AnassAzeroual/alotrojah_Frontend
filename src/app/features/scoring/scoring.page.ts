@@ -1,4 +1,5 @@
-﻿import {
+﻿import { A11yModule } from '@angular/cdk/a11y';
+import {
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -47,6 +48,7 @@ interface TrailCrumb {
   selector: 'app-scoring-page',
   standalone: true,
   imports: [
+    A11yModule,
     FormsModule,
     ReactiveFormsModule,
     TranslatePipe,
@@ -103,19 +105,26 @@ export class ScoringPage {
     loader: () => firstValueFrom(this.centersSvc.list().pipe(map((p) => p.data))),
   });
 
+  private readonly modulesData = computed(() =>
+    this.modules.hasValue() ? (this.modules.value() ?? []) : [],
+  );
+  private readonly centersData = computed(() =>
+    this.centers.hasValue() ? (this.centers.value() ?? []) : [],
+  );
+
   readonly centerScopeOptions = computed(() => [
     { value: '', labelKey: 'list.all' },
-    ...(this.centers.value() ?? []).map((c) => ({ value: String(c.id), label: c.name })),
+    ...(this.centersData() ?? []).map((c) => ({ value: String(c.id), label: c.name })),
   ]);
 
   /** T1: persistent scope banner — shared defaults vs overrides for <center>. */
   readonly centerName = computed(
-    () => (this.centers.value() ?? []).find((c) => c.id === this.centerScope())?.name ?? null,
+    () => (this.centersData() ?? []).find((c) => c.id === this.centerScope())?.name ?? null,
   );
 
-  readonly subjectCount = computed(() => (this.modules.value() ?? []).length);
+  readonly subjectCount = computed(() => (this.modulesData() ?? []).length);
   readonly activeCount = computed(
-    () => (this.modules.value() ?? []).filter((m) => m.is_active).length,
+    () => (this.modulesData() ?? []).filter((m) => m.is_active).length,
   );
   readonly editedCount = computed(() => this.drafts().size);
   readonly hasActiveFilters = computed(
@@ -238,14 +247,27 @@ export class ScoringPage {
     return this.drafts().get(code)?.inTotal ?? fallback;
   }
 
+  private resetAddForm(): void {
+    this.addForm.reset({
+      code: '',
+      name_ar: '',
+      max_points: 20,
+      scope: 'weekly',
+      is_in_weekly_total: false,
+    });
+    this.addForm.markAsPristine();
+  }
+
   openAdd(): void {
     this.error.set(null);
+    this.resetAddForm();
     this.showAdd.set(true);
   }
 
   closeAdd(): void {
     if (this.saving()) return;
     this.showAdd.set(false);
+    this.resetAddForm();
     this.error.set(null);
   }
 
@@ -263,7 +285,7 @@ export class ScoringPage {
 
   readonly rows = computed(() => {
     const needle = this.q().trim().toLowerCase();
-    return (this.modules.value() ?? []).filter(
+    return (this.modulesData() ?? []).filter(
       (m) =>
         (needle === '' ||
           m.name_ar.toLowerCase().includes(needle) ||
@@ -278,7 +300,7 @@ export class ScoringPage {
 
   /** Live sum of active weekly-total modules — must stay 20. */
   readonly liveSum = computed(() => {
-    const rows = this.modules.value() ?? [];
+    const rows = this.modulesData() ?? [];
     return (
       Math.round(
         rows.reduce(

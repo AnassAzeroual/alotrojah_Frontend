@@ -1,3 +1,4 @@
+import { A11yModule } from '@angular/cdk/a11y';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -28,6 +29,7 @@ import { SetupGuideComponent } from './setup-guide/setup-guide.component';
   selector: 'app-shell',
   standalone: true,
   imports: [
+    A11yModule,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,

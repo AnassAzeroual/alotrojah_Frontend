@@ -207,8 +207,9 @@
                 tabindex="0"
                 class="row-link"
                 [style.--i]="$index"
-                (click)="open(g.id)"
-                (keydown.enter)="open(g.id)"
+                (click)="openFromRow($event, g.id)"
+                (keydown.enter)="openFromRow($event, g.id)"
+                (keydown.space)="openFromRow($event, g.id)"
               >
                 <td [attr.data-label]="'grp.col_name' | translate">
                   <span class="cell-name">

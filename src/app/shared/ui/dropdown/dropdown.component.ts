@@ -52,7 +52,7 @@ export interface DropdownOption {
         type="button"
         class="dd-btn"
         [disabled]="isDisabled()"
-        (click)="open.set(!open())"
+        (click)="toggle()"
         [attr.data-testid]="testId() || null"
         [attr.aria-label]="ariaLabel() || (ariaLabelKey() ? (ariaLabelKey() | translate) : null)"
         aria-haspopup="listbox"
@@ -83,7 +83,12 @@ export interface DropdownOption {
       </button>
       @if (open()) {
         <div class="dd-backdrop" (click)="close()" aria-hidden="true"></div>
-        <ul class="dd-list" role="listbox" (keydown.escape)="close()">
+        <ul
+          class="dd-list"
+          role="listbox"
+          (keydown)="onListKeydown($event)"
+          (keydown.escape)="close(true)"
+        >
           @for (opt of options(); track opt.value) {
             <li role="option" [attr.aria-selected]="current() === opt.value">
               <button
@@ -280,7 +285,7 @@ export class DropdownComponent implements ControlValueAccessor {
 
   @HostListener('document:keydown.escape')
   protected onEscape(): void {
-    if (this.open()) this.close();
+    if (this.open()) this.close(true);
   }
 
   private readonly cva = signal(false);
@@ -303,9 +308,35 @@ export class DropdownComponent implements ControlValueAccessor {
     button?.focus();
   }
 
+  protected toggle(): void {
+    if (this.open()) {
+      this.close(true);
+      return;
+    }
+    this.open.set(true);
+    // Move focus into the list so Arrow/Home/End work immediately; the
+    // trigger is restored on choose/Escape.
+    requestAnimationFrame(() => this.focusOption(0));
+  }
+
+  protected onListKeydown(event: KeyboardEvent): void {
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const options = this.optionButtons();
+    if (options.length === 0) return;
+    const active = document.activeElement as HTMLButtonElement | null;
+    const index = active ? options.indexOf(active) : -1;
+    let next = 0;
+    if (event.key === 'End') next = options.length - 1;
+    else if (event.key === 'ArrowDown') next = index < 0 ? 0 : (index + 1) % options.length;
+    else if (event.key === 'ArrowUp') {
+      next = index < 0 ? options.length - 1 : (index - 1 + options.length) % options.length;
+    }
+    options[next].focus();
+  }
+
   protected choose(v: DropdownValue): void {
-    this.open.set(false);
-    this.onTouched();
+    this.close(true);
     if (this.cva()) {
       // Nullable form controls (e.g. number|null group ids) receive null
       // for the empty option; signal-mode consumers map '' themselves.
@@ -316,9 +347,25 @@ export class DropdownComponent implements ControlValueAccessor {
     }
   }
 
-  protected close(): void {
+  protected close(restoreFocus = false): void {
     this.open.set(false);
     this.onTouched();
+    if (restoreFocus) this.focusTrigger();
+  }
+
+  private optionButtons(): HTMLButtonElement[] {
+    return Array.from(
+      this.host.nativeElement.querySelectorAll('.dd-list button'),
+    ) as HTMLButtonElement[];
+  }
+
+  private focusOption(index: number): void {
+    this.optionButtons()[index]?.focus({ preventScroll: true });
+  }
+
+  private focusTrigger(): void {
+    const button = this.host.nativeElement.querySelector('.dd-btn') as HTMLButtonElement | null;
+    button?.focus({ preventScroll: true });
   }
 
   writeValue(v: DropdownValue | null): void {

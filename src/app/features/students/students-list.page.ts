@@ -9,7 +9,7 @@ import {
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { firstValueFrom, from } from 'rxjs';
+import { catchError, firstValueFrom, from, of } from 'rxjs';
 import { GroupsService } from '../../core/api/groups.service';
 import { StudentResource } from '../../core/api/models';
 import { ReferenceService } from '../../core/api/reference.service';
@@ -71,16 +71,19 @@ export class StudentsListPage {
     ...MODES.map((m) => ({ value: m, labelKey: `mode.${m}` })),
   ]);
 
-  readonly groups = toSignal(from(this.groupsSvc.listAll()), { initialValue: [] });
+  readonly groups = toSignal(from(this.groupsSvc.listAll()).pipe(catchError(() => of([]))), {
+    initialValue: [],
+  });
   /**
    * Level options/filter values: the viewer's center resolves to its current
    * season set (a pupil's `level_id` is a season row); an admin with no center
    * gets the shared code set. The API filters by level CODE, so either value
    * works across seasons.
    */
-  readonly levels = toSignal(this.ref.levels(this.auth.currentUser()?.center_id ?? null), {
-    initialValue: [],
-  });
+  readonly levels = toSignal(
+    this.ref.levels(this.auth.currentUser()?.center_id ?? null).pipe(catchError(() => of([]))),
+    { initialValue: [] },
+  );
 
   private readonly levelNames = computed(
     () => new Map(this.levels().map((l) => [l.id, l.name_ar])),

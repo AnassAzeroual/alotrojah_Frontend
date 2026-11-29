@@ -2,6 +2,7 @@
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   resource,
   signal,
@@ -68,17 +69,23 @@ export class PlansPage {
   });
 
   private currentSeasonId(): number | null {
-    const list = this.seasons.value()?.data ?? [];
+    const list = this.seasons.hasValue() ? (this.seasons.value()?.data ?? []) : [];
     return list.find((s) => s.is_current)?.id ?? list[0]?.id ?? null;
   }
 
   readonly termOptions = computed(() => [
     { value: '', label: '—' },
-    ...(this.terms.value() ?? []).map((t) => ({ value: t.id, label: t.name_ar })),
+    ...(this.terms.hasValue() ? (this.terms.value() ?? []) : []).map((t) => ({
+      value: t.id,
+      label: t.name_ar,
+    })),
   ]);
   readonly surahOptions = computed(() => [
     { value: '', label: '—' },
-    ...(this.surahs.value() ?? []).map((s) => ({ value: s.id, label: s.name_ar })),
+    ...(this.surahs.hasValue() ? (this.surahs.value() ?? []) : []).map((s) => ({
+      value: s.id,
+      label: s.name_ar,
+    })),
   ]);
 
   readonly plan = resource({
@@ -113,10 +120,58 @@ export class PlansPage {
 
   ayahMax(surahId: number | null): number {
     if (surahId === null) return 286;
-    return this.surahs.value()?.find((s) => s.id === surahId)?.ayahs_count ?? 286;
+    const rows = this.surahs.hasValue() ? (this.surahs.value() ?? []) : [];
+    return rows.find((s) => s.id === surahId)?.ayahs_count ?? 286;
+  }
+
+  private hydratedKey = '';
+
+  /** Switching pupil/term must clear the old plan before the new GET lands. */
+  pickStudent(id: number): void {
+    if (this.pickedStudent() === id) return;
+    this.pickedStudent.set(id);
+    this.hydratedKey = '';
+    this.resetForm();
+  }
+
+  setTerm(value: number | null): void {
+    if (this.pickedTerm() === value) return;
+    this.pickedTerm.set(value);
+    this.hydratedKey = '';
+    this.resetForm();
+  }
+
+  private readonly hydratePlan = effect(() => {
+    const st = this.pickedStudent();
+    const t = this.pickedTerm();
+    if (st === null || t === null || this.plan.isLoading() || !this.plan.hasValue()) return;
+    const key = `${st}:${t}`;
+    if (key === this.hydratedKey) return;
+    this.hydratedKey = key;
+    const p = this.plan.value();
+    if (p) this.loadIntoForm();
+    else this.resetForm();
+  });
+
+  private resetForm(): void {
+    this.form.reset({
+      plan_mode: 'thumn',
+      goal_text: '',
+      start_hizb: null,
+      end_hizb: null,
+      plan_surah_from: null,
+      plan_ayah_from: null,
+      plan_surah_to: null,
+      plan_ayah_to: null,
+      expected_hifz_week_thumn: null,
+      expected_hifz_term_ahzab: null,
+      khatm_expected_at: '',
+    });
+    this.error.set(null);
   }
 
   loadIntoForm(): void {
+    if (!this.plan.hasValue()) return;
     const p = this.plan.value();
     if (!p) return;
     this.form.patchValue({

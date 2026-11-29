@@ -88,7 +88,10 @@ export class WeeklyExamPage {
   });
 
   protected readonly groupOptions = computed<DropdownOption[]>(() =>
-    (this.groupsRes.value() ?? []).map((g) => ({ value: g.id, label: g.name })),
+    (this.groupsRes.hasValue() ? (this.groupsRes.value() ?? []) : []).map((g) => ({
+      value: g.id,
+      label: g.name,
+    })),
   );
 
   private readonly surahsRes = resource({
@@ -97,12 +100,17 @@ export class WeeklyExamPage {
   });
 
   protected readonly surahOptions = computed<DropdownOption[]>(() =>
-    (this.surahsRes.value() ?? []).map((s) => ({ value: s.id, label: `${s.id} · ${s.name_ar}` })),
+    (this.surahsRes.hasValue() ? (this.surahsRes.value() ?? []) : []).map((s) => ({
+      value: s.id,
+      label: `${s.id} · ${s.name_ar}`,
+    })),
   );
 
   protected surahMax(surahId: number | null): number | null {
     if (surahId === null) return null;
-    const found = (this.surahsRes.value() ?? []).find((s) => s.id === surahId);
+    const found = (this.surahsRes.hasValue() ? (this.surahsRes.value() ?? []) : []).find(
+      (s) => s.id === surahId,
+    );
     return found ? found.ayahs_count : null;
   }
 
@@ -114,15 +122,15 @@ export class WeeklyExamPage {
         : firstValueFrom(this.examsSvc.weeklyTemplate(params.g)),
   });
 
-  protected readonly modules = computed<ExamWeeklyTemplateResponse['data']['modules']>(
-    () => this.tpl.value()?.modules ?? [],
+  protected readonly modules = computed<ExamWeeklyTemplateResponse['data']['modules']>(() =>
+    this.tpl.hasValue() ? (this.tpl.value()?.modules ?? []) : [],
   );
 
   constructor() {
     // Seed one editable row per pupil when the group (template) lands;
     // never clobber typed values on refires.
     effect(() => {
-      const t = this.tpl.value();
+      const t = this.tpl.hasValue() ? this.tpl.value() : null;
       const g = this.groupId();
       if (!t || g === null || this.seededFor() === g) return;
       this.rows.set(

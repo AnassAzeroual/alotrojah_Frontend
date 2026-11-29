@@ -35,12 +35,14 @@
     id="app-sidebar"
     tabindex="-1"
     [class.open]="mobileOpen()"
-    aria-label="sidebar"
+    cdkTrapFocus
+    [cdkTrapFocus]="mobileOpen()"
+    [attr.aria-label]="'app.title' | translate"
   >
     <div class="side-brand">
       <a routerLink="/" class="brand" (click)="closeMobile()">
         <span class="brand-mark" aria-hidden="true">
-          <img src="assets/logo.png" alt="logo" width="42" height="42" />
+          <img src="assets/logo.png" alt="" width="42" height="42" />
         </span>
         <span class="brand-txt">
           <strong>{{ 'app.title' | translate }}</strong>
@@ -48,14 +50,6 @@
         </span>
       </a>
       <span class="brand-badge">v{{ version }}</span>
-    </div>
-
-    <div class="side-search">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <circle cx="11" cy="11" r="7" />
-        <path d="m21 21-4-4" />
-      </svg>
-      <input type="search" [placeholder]="'list.search' | translate" aria-label="search" />
     </div>
 
     <nav class="side-nav" [attr.aria-label]="'app.title' | translate">

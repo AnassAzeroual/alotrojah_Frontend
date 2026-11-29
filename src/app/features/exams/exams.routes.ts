@@ -11,6 +11,7 @@ export const EXAMS_ROUTES: Routes = [
     path: '',
     loadComponent: () => import('./exams-list.page').then((m) => m.ExamsListPage),
     canActivate: [roleGuard],
+    canDeactivate: [dirtyGuard],
     data: { roles: [...VIEW] },
   },
   {

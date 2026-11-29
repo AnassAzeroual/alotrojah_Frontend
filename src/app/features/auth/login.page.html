@@ -25,17 +25,28 @@
             data-testid="auth-email"
             [placeholder]="'auth.email' | translate"
             [attr.aria-label]="'auth.email' | translate"
+            [attr.aria-invalid]="
+              form.controls.email.invalid && form.controls.email.value.length > 0
+            "
           />
         </div>
+        @if (form.controls.email.invalid && form.controls.email.value.length > 0) {
+          <p class="field-error">{{ 'auth.email_invalid' | translate }}</p>
+        }
 
         <app-password-field
           [control]="form.controls.password"
           testId="auth-password"
           autocomplete="current-password"
         />
+        @if (form.controls.password.invalid && form.controls.password.value.length > 0) {
+          <p class="field-error">{{ 'auth.password_min' | translate }}</p>
+        }
 
         <div class="auth-meta-row">
-          <button type="button" class="link-quiet">{{ 'auth.recovery' | translate }}</button>
+          <button type="button" class="link-quiet" (click)="recovery()">
+            {{ 'auth.recovery' | translate }}
+          </button>
         </div>
 
         <button

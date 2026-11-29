@@ -60,7 +60,7 @@
       <div class="skeleton sk-card"></div>
       <div class="skeleton sk-card"></div>
     </div>
-  } @else if ((items.value() ?? []).length === 0) {
+  } @else if (!items.hasValue() || (items.value() ?? []).length === 0) {
     <app-empty-state />
   } @else {
     @for (a of items.value() ?? []; track a.id) {

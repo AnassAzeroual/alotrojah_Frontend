@@ -8,6 +8,7 @@ import {
 } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { firstValueFrom, map } from 'rxjs';
+import { AppDialogService } from '../../shared/ui/app-dialog/app-dialog.service';
 import { NotificationsService } from '../../core/api/notifications.service';
 import { leaveController } from '../../core/guards/leave-controller';
 import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
@@ -22,6 +23,7 @@ import { SpinnerComponent } from '../../shared/ui/spinner/spinner.component';
 })
 export class NotificationsPage {
   private readonly outbox = inject(NotificationsService);
+  private readonly dialogs = inject(AppDialogService);
   private readonly tick = signal(0);
   readonly saving = signal(false);
 
@@ -66,6 +68,16 @@ export class NotificationsPage {
   }
 
   remove(id: number): void {
-    this.outbox.remove(id).subscribe(() => this.tick.update((n) => n + 1));
+    this.dialogs
+      .confirm({
+        titleKey: 'common.delete',
+        messageKey: 'common.delete_confirm',
+        confirmKey: 'common.delete',
+        cancelKey: 'common.cancel',
+        danger: true,
+      })
+      .subscribe((confirmed) => {
+        if (confirmed) this.outbox.remove(id).subscribe(() => this.tick.update((n) => n + 1));
+      });
   }
 }

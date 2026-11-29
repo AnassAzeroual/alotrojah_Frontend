@@ -32,7 +32,8 @@
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, var(--green-500), var(--green-700));
+  // White text needs 4.5:1: the previous teal-500 start was only 2.49:1.
+  background: linear-gradient(135deg, var(--green-700), var(--green-800));
   color: #fff;
   box-shadow: var(--shadow-2);
 
@@ -49,7 +50,8 @@
 
 .btn-gold {
   background: linear-gradient(135deg, var(--color-gold), #a8861d);
-  color: #fff;
+  // Dark text passes on both gold stops; white was 2.42–3.45:1.
+  color: #101c19;
   box-shadow: var(--shadow-2);
 
   &:hover:not(:disabled) {

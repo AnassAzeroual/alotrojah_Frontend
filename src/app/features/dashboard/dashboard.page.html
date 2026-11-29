@@ -10,7 +10,7 @@
         }
       </h1>
       <p>{{ 'dash.subtitle' | translate }}</p>
-      @if (overview.value()?.scope?.season; as season) {
+      @if (overview.hasValue() && overview.value()?.scope?.season; as season) {
         <div class="chips">
           <span class="chip chip-season">{{ season.name }}</span>
           @if (!isStudent()) {
@@ -19,7 +19,7 @@
         </div>
       }
     </div>
-    @if (!isStudent() && overview.value()?.scope?.can_filter_center) {
+    @if (!isStudent() && overview.hasValue() && overview.value()?.scope?.can_filter_center) {
       <div class="hero-filter">
         <span class="filter-label">{{ 'dash.center' | translate }}</span>
         <app-dropdown
@@ -39,7 +39,7 @@
         <div class="skeleton"></div>
         <div class="skeleton"></div>
       </div>
-    } @else if (!me.value()) {
+    } @else if (!me.hasValue()) {
       <app-empty-state messageKey="dash.noPupil" />
     } @else {
       <div class="student-banner card">
@@ -139,7 +139,7 @@
         <div class="skeleton kpi-line"></div>
         <div class="skeleton tall"></div>
       </div>
-    } @else if (!overview.value()) {
+    } @else if (!overview.hasValue()) {
       <app-empty-state messageKey="dash.noOverview" />
     } @else if (kpis(); as k) {
       <div class="kpis">

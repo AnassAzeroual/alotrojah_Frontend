@@ -118,7 +118,7 @@ export class StudentDetailPage {
     // its first current row can land on another center's season. Resolve the
     // pupil's own-center current season with the legacy shared fallback.
     params: () => {
-      const s = this.student.value();
+      const s = this.student.hasValue() ? this.student.value() : null;
       return {
         nid: this.numericId(),
         center: s?.center_id ?? null,
@@ -144,7 +144,10 @@ export class StudentDetailPage {
   });
 
   private readonly summary = resource({
-    params: () => ({ nid: this.numericId(), season: this.season.value()?.id ?? null }),
+    params: () => ({
+      nid: this.numericId(),
+      season: this.season.hasValue() ? (this.season.value()?.id ?? null) : null,
+    }),
     loader: ({ params }) =>
       params.nid === null || params.season === null
         ? Promise.resolve(null)
@@ -152,7 +155,10 @@ export class StudentDetailPage {
   });
 
   private readonly final = resource({
-    params: () => ({ nid: this.numericId(), season: this.season.value()?.id ?? null }),
+    params: () => ({
+      nid: this.numericId(),
+      season: this.season.hasValue() ? (this.season.value()?.id ?? null) : null,
+    }),
     loader: ({ params }) =>
       params.nid === null || params.season === null
         ? Promise.resolve(null)
@@ -178,6 +184,7 @@ export class StudentDetailPage {
     { value: 'active', labelKey: 'studentStatus.active' },
     { value: 'paused', labelKey: 'studentStatus.paused' },
     { value: 'graduated', labelKey: 'studentStatus.graduated' },
+    { value: 'left', labelKey: 'studentStatus.left' },
   ];
 
   private readonly levelsRes = resource({
@@ -185,7 +192,8 @@ export class StudentDetailPage {
     loader: ({ params }) => firstValueFrom(this.ref.levels(params.c)),
   });
   readonly levelOptions = computed<DropdownOption[]>(() => {
-    return (this.levelsRes.value() ?? []).map((l) => ({ value: l.id, label: l.name_ar }));
+    const rows = this.levelsRes.hasValue() ? (this.levelsRes.value() ?? []) : [];
+    return rows.map((l) => ({ value: l.id, label: l.name_ar }));
   });
 
   private readonly centersRes = resource({
@@ -194,7 +202,8 @@ export class StudentDetailPage {
       params.allow ? firstValueFrom(this.centersSvc.list()) : Promise.resolve(null),
   });
   readonly centerOptions = computed<DropdownOption[]>(() => {
-    return (this.centersRes.value()?.data ?? []).map((c) => ({ value: c.id, label: c.name }));
+    const rows = this.centersRes.hasValue() ? (this.centersRes.value()?.data ?? []) : [];
+    return rows.map((c) => ({ value: c.id, label: c.name }));
   });
   /** The center is choosable (and effectively required) only for the admin. */
   protected readonly showCenterAdmin = computed(() => this.auth.role() === 'admin');
@@ -264,12 +273,12 @@ export class StudentDetailPage {
     },
     loader: ({ params }) => {
       if (params.centerId === null || !params.allow) return Promise.resolve(null);
-      return firstValueFrom(this.groupsSvc.list({ center_id: params.centerId, is_active: true }));
+      return this.groupsSvc.listAll({ center_id: params.centerId, is_active: true });
     },
   });
 
   protected readonly groupOptions = computed<DropdownOption[]>(() =>
-    (this.groupsRes.value()?.data ?? []).map((g) => ({
+    (this.groupsRes.hasValue() ? (this.groupsRes.value() ?? []) : []).map((g) => ({
       value: g.id,
       label: g.name,
     })),
@@ -297,7 +306,7 @@ export class StudentDetailPage {
   });
 
   protected readonly accountOptions = computed<DropdownOption[]>(() =>
-    (this.accountsRes.value() ?? []).map((u) => ({
+    (this.accountsRes.hasValue() ? (this.accountsRes.value() ?? []) : []).map((u) => ({
       value: u.id,
       label: `${u.full_name} · ${u.email}`,
     })),
@@ -310,7 +319,9 @@ export class StudentDetailPage {
     const id = this.num(v);
     this.form.controls.user_id.setValue(id);
     if (id === null) return;
-    const u = (this.accountsRes.value() ?? []).find((a) => a.id === id);
+    const u = (this.accountsRes.hasValue() ? (this.accountsRes.value() ?? []) : []).find(
+      (a) => a.id === id,
+    );
     if (!u) return;
     if (this.form.controls.full_name.value.trim() === '') {
       this.form.controls.full_name.setValue(u.full_name);
@@ -340,9 +351,11 @@ export class StudentDetailPage {
     return this.form.dirty || this.assignDirty();
   }
 
-  protected readonly studentVal = () => this.student.value() ?? null;
-  protected readonly summaryVal = () => this.summary.value() ?? null;
-  protected readonly finalVal = () => this.final.value() ?? null;
+  protected readonly studentVal = () =>
+    this.student.hasValue() ? (this.student.value() ?? null) : null;
+  protected readonly summaryVal = () =>
+    this.summary.hasValue() ? (this.summary.value() ?? null) : null;
+  protected readonly finalVal = () => (this.final.hasValue() ? (this.final.value() ?? null) : null);
   protected readonly loading = () =>
     this.student.isLoading() || this.season.isLoading() || this.summary.isLoading();
 
@@ -409,6 +422,9 @@ export class StudentDetailPage {
       this.router.navigate(['/students']);
     } else {
       this.editing.set(false);
+      // Cancel must not leave the hidden form dirty and trigger a false
+      // unsaved-changes prompt on the next navigation.
+      this.form.markAsPristine();
     }
   }
 

@@ -18,6 +18,7 @@ import { UsersService } from '../../core/api/users.service';
 import { GroupDetailResponse, Weekday } from '../../core/api/models';
 import { AuthService } from '../../core/auth/auth.service';
 import { leaveController } from '../../core/guards/leave-controller';
+import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
 import {
   DropdownComponent,
   dropdownNumber,
@@ -45,7 +46,14 @@ interface GroupEditSeed {
 @Component({
   selector: 'app-group-form-page',
   standalone: true,
-  imports: [FormsModule, RouterLink, TranslatePipe, DropdownComponent, SpinnerComponent],
+  imports: [
+    FormsModule,
+    RouterLink,
+    TranslatePipe,
+    DropdownComponent,
+    SpinnerComponent,
+    EmptyStateComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './group-form.page.html',
   styleUrl: './group-form.page.scss',
@@ -93,6 +101,8 @@ export class GroupFormPage {
   isDirty(): boolean {
     const seed = this.editSeed();
     if (this.editId() !== null) {
+      // An unavailable detail must not produce a false dirty prompt.
+      if (this.detailLoading() || this.detailFailed()) return false;
       // Edit mode compares against the loaded snapshot (centers/levels
       // row-edit pattern); an unloaded form counts as dirty.
       if (!seed) return true;
@@ -131,7 +141,7 @@ export class GroupFormPage {
   });
 
   protected readonly centerOptions = computed<DropdownOption[]>(() => {
-    const data = this.centersRes.value()?.data ?? [];
+    const data = this.centersRes.hasValue() ? (this.centersRes.value()?.data ?? []) : [];
     return [
       { value: '', labelKey: 'registrations.pick_center' },
       ...data.map((c) => ({ value: c.id, label: c.name })),
@@ -154,11 +164,19 @@ export class GroupFormPage {
     loader: ({ params }) =>
       params.id === null ? Promise.resolve(null) : firstValueFrom(this.groupsSvc.detail(params.id)),
   });
+  protected readonly detailLoading = computed(
+    () => this.editId() !== null && this.detailRes.isLoading(),
+  );
+  protected readonly detailFailed = computed(
+    () => this.editId() !== null && this.detailRes.error() !== undefined,
+  );
 
   constructor() {
     effect(() => {
       const id = this.editId();
-      const g = this.detailRes.value()?.group as GroupDetailWithCoTeacher | undefined;
+      const g = this.detailRes.hasValue()
+        ? (this.detailRes.value()?.group as GroupDetailWithCoTeacher | undefined)
+        : undefined;
       if (id === null || !g || this.seededFor() === id) return;
       this.name.set(g.name);
       this.centerId.set(g.center_id);

@@ -672,6 +672,9 @@
       role="dialog"
       aria-modal="true"
       aria-labelledby="scoring-add-title"
+      cdkTrapFocus
+      [cdkTrapFocusAutoCapture]="true"
+      (keydown.escape)="closeAdd()"
     >
       <div class="modal-head">
         <span class="modal-ico" aria-hidden="true">

@@ -31,7 +31,6 @@
     transition: border-color var(--dur-1);
 
     &:focus {
-      outline: none;
       border-color: var(--color-primary);
     }
   }

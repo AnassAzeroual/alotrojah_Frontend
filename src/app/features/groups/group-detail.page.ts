@@ -25,6 +25,7 @@ import {
 } from '../../shared/ui/dropdown/dropdown.component';
 import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
 import { SpinnerComponent } from '../../shared/ui/spinner/spinner.component';
+import { leaveController } from '../../core/guards/leave-controller';
 
 const MODE_COLORS: Record<string, string> = {
   thumn: '#00b8a9',
@@ -77,7 +78,8 @@ export class GroupDetailPage {
   });
 
   readonly loading = () => this.data.isLoading();
-  readonly detail = (): GroupDetailResponse['data'] | null => this.data.value() ?? null;
+  readonly detail = (): GroupDetailResponse['data'] | null =>
+    this.data.hasValue() ? (this.data.value() ?? null) : null;
   readonly group = () => this.detail()?.group ?? null;
   readonly seasonName = () => this.detail()?.season_name ?? null;
   readonly students = () => this.detail()?.students ?? [];
@@ -88,10 +90,9 @@ export class GroupDetailPage {
 
   protected readonly canEdit = computed(() => {
     const role = this.auth.role();
-    const g = this.group();
-    if (!g || !role) return false;
-    if (role === 'admin' || role === 'supervisor') return true;
-    return role === 'teacher' && g.teacher?.id === this.auth.currentUser()?.id;
+    // Backend GroupController::update is admin/supervisor-only. Showing the
+    // inline editor to a teacher produced a guaranteed 403 on save.
+    return role === 'admin' || role === 'supervisor';
   });
 
   /** Teacher reassignment needs the users directory, which only admin/supervisor may list. */
@@ -101,6 +102,23 @@ export class GroupDetailPage {
 
   readonly editing = signal(false);
   readonly saving = signal(false);
+  readonly leave = leaveController();
+
+  /** Dirty guard for the inline editor on /groups/:id. */
+  isDirty(): boolean {
+    if (!this.editing()) return false;
+    const g = this.group();
+    if (!g) return false;
+    const days = [...this.editDays()].sort().join(',');
+    const originalDays = [...this.scheduleKeys(g.schedule_days ?? '')].sort().join(',');
+    return (
+      this.editName().trim() !== g.name ||
+      this.editTeacherId() !== (g.teacher?.id ?? null) ||
+      this.editCapacity() !== (g.capacity ?? null) ||
+      this.editActive() !== g.is_active ||
+      days !== originalDays
+    );
+  }
 
   protected readonly editName = signal('');
   protected readonly editTeacherId = signal<number | null>(null);
@@ -117,7 +135,7 @@ export class GroupDetailPage {
   });
 
   protected readonly teacherOptions = computed<DropdownOption[]>(() =>
-    (this.teachersRes.value()?.data ?? []).map((u) => ({
+    (this.teachersRes.hasValue() ? (this.teachersRes.value()?.data ?? []) : []).map((u) => ({
       value: u.id,
       label: u.full_name,
     })),
@@ -177,6 +195,12 @@ export class GroupDetailPage {
 
   protected toggleExpand(id: number): void {
     this.expandedId.set(this.expandedId() === id ? null : id);
+  }
+
+  protected openFromRow(event: Event, id: number): void {
+    if (event.target !== event.currentTarget) return;
+    if (event instanceof KeyboardEvent) event.preventDefault();
+    this.open(id);
   }
 
   protected open(id: number): void {

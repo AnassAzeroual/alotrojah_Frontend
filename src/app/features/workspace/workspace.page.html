@@ -7,7 +7,7 @@
     </div>
   </div>
 
-  @if ((groups.value() ?? []).length === 0) {
+  @if (!groups.hasValue() || (groups.value() ?? []).length === 0) {
     <app-empty-state messageKey="workspace.no_group" />
   } @else {
     <div class="workspace-picker card anim-rise">

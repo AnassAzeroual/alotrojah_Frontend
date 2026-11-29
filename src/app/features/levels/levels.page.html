@@ -375,7 +375,7 @@
       </section>
     }
 
-    @if ((levels.value() ?? []).length === 0 && !creating()) {
+    @if (!levels.hasValue() || ((levels.value() ?? []).length === 0 && !creating())) {
       <app-empty-state messageKey="level.no_levels" />
     } @else if ((levels.value() ?? []).length > 0) {
       <div class="levels-panel card anim-rise">

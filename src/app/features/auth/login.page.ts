@@ -6,6 +6,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { internalReturnUrl } from '../../core/auth/role.guard';
 import { SpinnerComponent } from '../../shared/ui/spinner/spinner.component';
 import { PasswordFieldComponent } from '../../shared/ui/password-field/password-field.component';
+import { AppDialogService } from '../../shared/ui/app-dialog/app-dialog.service';
 import { AuthTopbarComponent } from './auth-topbar.component';
 import { APP_VERSION_SHORT } from '../../core/version';
 
@@ -31,6 +32,7 @@ interface LoginForm {
 })
 export class LoginPage {
   private readonly auth = inject(AuthService);
+  private readonly dialogs = inject(AppDialogService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
@@ -47,6 +49,10 @@ export class LoginPage {
       validators: [Validators.required, Validators.minLength(8)],
     }),
   });
+
+  recovery(): void {
+    this.dialogs.alert('auth.recovery', 'auth.recovery_hint').subscribe();
+  }
 
   submit(): void {
     if (this.form.invalid || this.loading()) return;

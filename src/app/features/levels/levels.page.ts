@@ -208,11 +208,11 @@ export class LevelsPage {
   });
 
   readonly centerScopeOptions = computed(() =>
-    (this.centers.value() ?? []).map((c) => ({ value: String(c.id), label: c.name })),
+    (this.centersData() ?? []).map((c) => ({ value: String(c.id), label: c.name })),
   );
 
   readonly centerName = computed(
-    () => (this.centers.value() ?? []).find((c) => c.id === this.centerScope())?.name ?? null,
+    () => (this.centersData() ?? []).find((c) => c.id === this.centerScope())?.name ?? null,
   );
 
   /** The picked center's lane: its own seasons plus the legacy shared one. */
@@ -225,11 +225,11 @@ export class LevelsPage {
   });
 
   readonly seasonOptions = computed(() =>
-    (this.seasons.value() ?? []).map((s) => ({ value: String(s.id), label: s.name })),
+    (this.seasonsData() ?? []).map((s) => ({ value: String(s.id), label: s.name })),
   );
 
   readonly selectedSeason = computed(
-    () => (this.seasons.value() ?? []).find((s) => s.id === this.seasonId()) ?? null,
+    () => (this.seasonsData() ?? []).find((s) => s.id === this.seasonId()) ?? null,
   );
 
   readonly seasonName = computed(() => this.selectedSeason()?.name ?? null);
@@ -242,12 +242,12 @@ export class LevelsPage {
     () =>
       this.centerScope() !== null &&
       this.seasons.hasValue() &&
-      (this.seasons.value() ?? []).length === 0,
+      (this.seasonsData() ?? []).length === 0,
   );
 
   /** Nothing can be created before the first center exists. */
   readonly noCenter = computed(
-    () => this.centers.hasValue() && (this.centers.value() ?? []).length === 0,
+    () => this.centers.hasValue() && (this.centersData() ?? []).length === 0,
   );
 
   constructor() {
@@ -260,7 +260,7 @@ export class LevelsPage {
         return;
       }
       if (!this.seasons.hasValue()) return;
-      const rows = this.seasons.value() ?? [];
+      const rows = this.seasonsData() ?? [];
       const selected = this.seasonId();
       if (selected !== null && rows.some((s) => s.id === selected)) return;
       const pick =
@@ -277,7 +277,7 @@ export class LevelsPage {
     // picks that center's current (else latest) season.
     effect(() => {
       if (this.centerScope() !== null) return;
-      const rows = this.centers.value() ?? [];
+      const rows = this.centersData() ?? [];
       if (rows.length === 0) return;
       const preferred = this.prefs.appearanceCenterId();
       this.centerScope.set((rows.find((c) => c.id === preferred) ?? rows[0]).id);
@@ -312,10 +312,19 @@ export class LevelsPage {
       return firstValueFrom(this.levelsSvc.list(params.s));
     },
   });
+  private readonly levelsData = computed(() =>
+    this.levels.hasValue() ? (this.levels.value() ?? []) : [],
+  );
+  private readonly centersData = computed(() =>
+    this.centers.hasValue() ? (this.centers.value() ?? []) : [],
+  );
+  private readonly seasonsData = computed(() =>
+    this.seasons.hasValue() ? (this.seasons.value() ?? []) : [],
+  );
 
   /** First-term length of the picked season, for the form's goal preview. */
   readonly studyWeeks = computed(() => {
-    const goals = (this.levels.value() ?? []).flatMap((l) => l.term_goals);
+    const goals = (this.levelsData() ?? []).flatMap((l) => l.term_goals);
     return goals[0]?.study_weeks ?? DEFAULT_STUDY_WEEKS;
   });
 
@@ -344,12 +353,12 @@ export class LevelsPage {
 
   readonly editorLevel = computed(() => {
     const id = this.editingId();
-    return id === null ? null : ((this.levels.value() ?? []).find((l) => l.id === id) ?? null);
+    return id === null ? null : ((this.levelsData() ?? []).find((l) => l.id === id) ?? null);
   });
 
   readonly armingLevel = computed(() => {
     const id = this.armingDeleteId();
-    return id === null ? null : ((this.levels.value() ?? []).find((l) => l.id === id) ?? null);
+    return id === null ? null : ((this.levelsData() ?? []).find((l) => l.id === id) ?? null);
   });
 
   /** Weekday dots for the editor's weekly-plan strip (1–7). */
@@ -513,7 +522,7 @@ export class LevelsPage {
     const payload = this.payload(this.form());
     // Instant identical-twin check against the loaded season (the server
     // re-checks race-safely and answers the same LEVEL_EXISTS banner).
-    const twin = (this.levels.value() ?? []).some(
+    const twin = (this.levelsData() ?? []).some(
       (l) =>
         l.sessions_per_week === payload.sessions_per_week &&
         Number(l.thumn_per_session_value) === payload.thumn_per_session_value &&

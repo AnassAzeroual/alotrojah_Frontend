@@ -31,7 +31,7 @@
       <div class="skeleton sk-card"></div>
       <div class="skeleton sk-card"></div>
     </div>
-  } @else if ((centers.value() ?? []).length === 0 && !creating()) {
+  } @else if (!centers.hasValue() || ((centers.value() ?? []).length === 0 && !creating())) {
     <app-empty-state />
   } @else {
     <div class="table-responsive">
